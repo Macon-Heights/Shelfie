@@ -10,6 +10,7 @@
     <string name="catalogue_remove_yes">Remove</string>
     <string name="catalogue_remove_no">Cancel</string>
 
+    <string name="settings_title">Settings</string>
     <string name="settings_font_size">Font size</string>
     <string name="settings_line_height">Line height</string>
     <string name="settings_paddings">Paddings</string>

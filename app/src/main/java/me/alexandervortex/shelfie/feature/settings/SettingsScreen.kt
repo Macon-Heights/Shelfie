@@ -4,18 +4,21 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import me.alexandervortex.shelfie.R
 import me.alexandervortex.shelfie.feature.settings.values.ThemeValue
 import me.alexandervortex.shelfie.feature.settings.values.next
 import me.alexandervortex.shelfie.feature.settings.values.prev
 import me.alexandervortex.shelfie.ui.component.SettingsItemUI
+import me.alexandervortex.shelfie.ui.component.new.TitleUI
 import me.alexandervortex.shelfie.ui.preview.CombinedPreviews
 
 @Composable
@@ -25,9 +28,14 @@ fun SettingsScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .padding(horizontal = 16.dp)
             .windowInsetsPadding(WindowInsets.safeDrawing)
     ) {
         val fontSize = LocalAppSettings.fontSize.current
+        TitleUI(
+            modifier = Modifier.padding(vertical = 64.dp),
+            text = AnnotatedString(stringResource(R.string.settings_title))
+        )
         SettingsItemUI(
             stringResource(R.string.settings_font_size),
             value = fontSize.toString(),
