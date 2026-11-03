@@ -21,7 +21,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import me.alexandervortex.shelfie.R
-import me.alexandervortex.shelfie.ui.preview.getTitleInfo
 import me.alexandervortex.shelfie.model.ByteImageModel
 import me.alexandervortex.shelfie.model.PreviewBookModel
 import me.alexandervortex.shelfie.ui.component.ButtonUI
@@ -30,6 +29,7 @@ import me.alexandervortex.shelfie.ui.component.new.ImageUI
 import me.alexandervortex.shelfie.ui.component.new.TitleUI
 import me.alexandervortex.shelfie.ui.preview.BookPreviewFactory.getImages
 import me.alexandervortex.shelfie.ui.preview.CombinedPreviews
+import me.alexandervortex.shelfie.ui.preview.getTitleInfo
 
 const val COVER_HEIGHT = 256
 const val CAROUSEL_HEIGHT = 128
@@ -51,10 +51,10 @@ fun PreviewScreenContent(
         state.let { info ->
             ImageUI(
                 modifier = Modifier
-                    .fillMaxWidth()
                     .padding(top = VERTICAL_GAP.dp)
                     .padding(horizontal = HORIZONTAL_PADDING.dp)
-                    .height(COVER_HEIGHT.dp), model = info.coverImage
+                    .fillMaxWidth(),
+                model = info.coverImage
             )
             CarouselImageUI(
                 modifier = Modifier

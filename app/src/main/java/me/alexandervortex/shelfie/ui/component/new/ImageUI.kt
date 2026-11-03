@@ -40,7 +40,7 @@ fun ImageUI(
         Image(
             modifier = modifier,
             bitmap = bitmap.asImageBitmap(),
-            contentScale = ContentScale.Fit,
+            contentScale = ContentScale.FillWidth,
             contentDescription = null,
         )
     }
