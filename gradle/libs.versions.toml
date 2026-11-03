@@ -32,7 +32,7 @@ mockkVersion = "1.14.2"
 datastoreVersion = "1.1.7"
 
 ###
-agpVersion = "8.10.1"
+agpVersion = "8.13.2"
 kotlinVersion = "2.0.21"
 kspVersion = "2.0.21-1.0.25"
 
