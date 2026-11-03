@@ -1,25 +1,28 @@
 package me.alexandervortex.shelfie.feature.settings
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import me.alexandervortex.shelfie.R
+import me.alexandervortex.shelfie.base.ext.getColors
 import me.alexandervortex.shelfie.feature.settings.values.ThemeValue
 import me.alexandervortex.shelfie.feature.settings.values.next
 import me.alexandervortex.shelfie.feature.settings.values.prev
 import me.alexandervortex.shelfie.ui.component.SettingsItemUI
 import me.alexandervortex.shelfie.ui.component.new.TitleUI
 import me.alexandervortex.shelfie.ui.preview.CombinedPreviews
+import me.alexandervortex.shelfie.ui.theme.SHAPE_L
 
 @Composable
 fun SettingsScreen(
@@ -27,13 +30,15 @@ fun SettingsScreen(
 ) {
     Column(
         modifier = Modifier
-            .fillMaxSize()
+            .clip(SHAPE_L)
+            .background(getColors().background)
             .padding(horizontal = 16.dp)
             .windowInsetsPadding(WindowInsets.safeDrawing)
     ) {
         val fontSize = LocalAppSettings.fontSize.current
+        Spacer(Modifier.size(16.dp))
         TitleUI(
-            modifier = Modifier.padding(vertical = 64.dp),
+            modifier = Modifier.padding(bottom = 32.dp),
             text = AnnotatedString(stringResource(R.string.settings_title))
         )
         SettingsItemUI(
@@ -95,6 +100,7 @@ fun SettingsScreen(
                 viewModel?.onIntent(SettingsIntent.ChangeTheme())
             }
         )
+        Spacer(Modifier.size(16.dp))
     }
 }
 

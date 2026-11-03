@@ -7,6 +7,7 @@ import androidx.core.net.toUri
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.dialog
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navDeepLink
 import me.alexandervortex.shelfie.feature.catalogue.CatalogueScreen
@@ -49,7 +50,7 @@ fun RouterScreen(data: Uri? = null) {
             )
         }
 
-        composable(
+        dialog(
             route = SettingsRoute.route,
         ) {
             SettingsScreen(
