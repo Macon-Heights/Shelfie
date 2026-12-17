@@ -1,12 +1,12 @@
 package me.alexandervortex.shelfie.data.parser
 
-import me.alexandervortex.shelfie.base.ext.getBinaries
-import me.alexandervortex.shelfie.base.ext.getBody
-import me.alexandervortex.shelfie.base.ext.getTitleInfo
+import me.alexandervortex.shelfie.data.parser.ext.getBinaries
+import me.alexandervortex.shelfie.data.parser.ext.getBody
+import me.alexandervortex.shelfie.data.parser.ext.getTitleInfo
 import me.alexandervortex.shelfie.data.mapper.ElementMapper
 import me.alexandervortex.shelfie.data.mapper.PreviewBookMapper
-import me.alexandervortex.shelfie.model.ByteImageModel
-import me.alexandervortex.shelfie.model.ParsedBookModel
+import me.alexandervortex.shelfie.domain.model.ByteImageModel
+import me.alexandervortex.shelfie.domain.model.ParsedBookModel
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Document
 import org.jsoup.nodes.Element

@@ -5,7 +5,7 @@ import io.kotest.data.forAll
 import io.kotest.data.headers
 import io.kotest.data.row
 import io.kotest.data.table
-import me.alexandervortex.shelfie.base.transformerTest
+import me.alexandervortex.shelfie.testutil.transformerTest
 import me.alexandervortex.shelfie.data.mapper.ElementMapperTestData.paragraphComplexEpubModel
 import me.alexandervortex.shelfie.data.mapper.ElementMapperTestData.paragraphComplexModel
 import me.alexandervortex.shelfie.data.mapper.ElementMapperTestData.paragraphEmptyModel
@@ -14,12 +14,12 @@ import me.alexandervortex.shelfie.feature.viewer.ViewerUIFactoryTestData.uiCompl
 import me.alexandervortex.shelfie.feature.viewer.ViewerUIFactoryTestData.uiComplexEpub
 import me.alexandervortex.shelfie.feature.viewer.ViewerUIFactoryTestData.uiEmpty
 import me.alexandervortex.shelfie.feature.viewer.ViewerUIFactoryTestData.uiWithText
-import me.alexandervortex.shelfie.model.BookDocument
-import me.alexandervortex.shelfie.model.ParsedBookModel
-import me.alexandervortex.shelfie.model.ProgressBookModel
-import me.alexandervortex.shelfie.model.ProgressModel
-import me.alexandervortex.shelfie.ui.model.BookUIModel
-import me.alexandervortex.shelfie.ui.preview.getTitleInfo
+import me.alexandervortex.shelfie.domain.model.BookDocument
+import me.alexandervortex.shelfie.domain.model.ParsedBookModel
+import me.alexandervortex.shelfie.domain.model.ProgressBookModel
+import me.alexandervortex.shelfie.domain.model.ProgressModel
+import me.alexandervortex.shelfie.feature.viewer.model.BookUIModel
+import me.alexandervortex.shelfie.core.ui.preview.getTitleInfo
 
 class ViewerUIFactoryTest : BehaviorSpec({
     val factory = ViewerUIFactory()

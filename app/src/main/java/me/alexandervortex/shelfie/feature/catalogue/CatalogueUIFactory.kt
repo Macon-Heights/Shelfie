@@ -1,7 +1,7 @@
 package me.alexandervortex.shelfie.feature.catalogue
 
-import me.alexandervortex.shelfie.model.CatalogueItemModel
-import me.alexandervortex.shelfie.ui.model.CatalogueItemUIModel
+import me.alexandervortex.shelfie.domain.model.CatalogueItemModel
+import me.alexandervortex.shelfie.feature.catalogue.model.CatalogueItemUIModel
 import javax.inject.Inject
 
 class CatalogueUIFactory

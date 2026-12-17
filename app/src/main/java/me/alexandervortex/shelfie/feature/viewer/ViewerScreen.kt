@@ -12,7 +12,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
-import me.alexandervortex.shelfie.feature.navigation.SettingsRoute
+import me.alexandervortex.shelfie.app.navigation.SettingsRoute
 import me.alexandervortex.shelfie.feature.viewer.mvi.ViewerIntent
 
 @Composable

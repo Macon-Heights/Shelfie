@@ -1,9 +1,9 @@
 package me.alexandervortex.shelfie.data.mapper
 
-import me.alexandervortex.shelfie.data.db.BookEntity
-import me.alexandervortex.shelfie.model.CatalogueItemModel
-import me.alexandervortex.shelfie.model.ParsedBookModel
-import me.alexandervortex.shelfie.ui.model.BookUIModel
+import me.alexandervortex.shelfie.data.local.db.BookEntity
+import me.alexandervortex.shelfie.domain.model.CatalogueItemModel
+import me.alexandervortex.shelfie.domain.model.ParsedBookModel
+import me.alexandervortex.shelfie.feature.viewer.model.BookUIModel
 import javax.inject.Inject
 
 class BookEntityMapper

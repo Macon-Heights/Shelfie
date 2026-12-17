@@ -11,7 +11,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import me.alexandervortex.shelfie.data.repository.BookRepository
-import me.alexandervortex.shelfie.model.PreviewBookModel
+import me.alexandervortex.shelfie.domain.model.PreviewBookModel
 import javax.inject.Inject
 
 @HiltViewModel

@@ -1,7 +1,7 @@
 package me.alexandervortex.shelfie.data.mapper
 
-import me.alexandervortex.shelfie.model.ImageModel
-import me.alexandervortex.shelfie.model.PreviewBookModel
+import me.alexandervortex.shelfie.domain.model.ImageModel
+import me.alexandervortex.shelfie.domain.model.PreviewBookModel
 import org.jsoup.nodes.Element
 import javax.inject.Inject
 

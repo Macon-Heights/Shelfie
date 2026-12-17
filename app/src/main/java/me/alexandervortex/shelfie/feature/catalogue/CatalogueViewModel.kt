@@ -13,9 +13,9 @@ import me.alexandervortex.shelfie.data.repository.BookRepository
 import me.alexandervortex.shelfie.feature.catalogue.mvi.CatalogueEffect
 import me.alexandervortex.shelfie.feature.catalogue.mvi.CatalogueIntent
 import me.alexandervortex.shelfie.feature.catalogue.mvi.CatalogueState
-import me.alexandervortex.shelfie.feature.updater.UpdateManager
-import me.alexandervortex.shelfie.feature.updater.UpdateRepository
-import me.alexandervortex.shelfie.ui.model.CatalogueItemUIModel
+import me.alexandervortex.shelfie.feature.update.UpdateManager
+import me.alexandervortex.shelfie.feature.update.UpdateRepository
+import me.alexandervortex.shelfie.feature.catalogue.model.CatalogueItemUIModel
 import javax.inject.Inject
 
 @HiltViewModel

@@ -7,7 +7,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.map
-import me.alexandervortex.shelfie.feature.settings.values.ThemeValue
+import me.alexandervortex.shelfie.feature.settings.model.ThemeValue
 import javax.inject.Inject
 import javax.inject.Singleton
 

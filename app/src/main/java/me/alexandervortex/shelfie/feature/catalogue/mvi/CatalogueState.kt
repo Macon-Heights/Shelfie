@@ -1,7 +1,7 @@
 package me.alexandervortex.shelfie.feature.catalogue.mvi
 
-import me.alexandervortex.shelfie.feature.updater.AppUpdate
-import me.alexandervortex.shelfie.ui.model.CatalogueItemUIModel
+import me.alexandervortex.shelfie.feature.update.AppUpdate
+import me.alexandervortex.shelfie.feature.catalogue.model.CatalogueItemUIModel
 
 data class CatalogueState(
     val isPopup: Boolean = false,

@@ -1,13 +1,13 @@
 package me.alexandervortex.shelfie.feature.viewer
 
-import me.alexandervortex.shelfie.model.BookNode
-import me.alexandervortex.shelfie.model.InlineNode
-import me.alexandervortex.shelfie.model.ProgressBookModel
-import me.alexandervortex.shelfie.model.RichText
-import me.alexandervortex.shelfie.ui.model.BookUIModel
-import me.alexandervortex.shelfie.ui.model.StyledText
-import me.alexandervortex.shelfie.ui.model.TextStyleUIModel
-import me.alexandervortex.shelfie.ui.model.UI
+import me.alexandervortex.shelfie.domain.model.BookNode
+import me.alexandervortex.shelfie.domain.model.InlineNode
+import me.alexandervortex.shelfie.domain.model.ProgressBookModel
+import me.alexandervortex.shelfie.domain.model.RichText
+import me.alexandervortex.shelfie.feature.viewer.model.BookUIModel
+import me.alexandervortex.shelfie.feature.viewer.model.StyledText
+import me.alexandervortex.shelfie.domain.model.TextStyleUIModel
+import me.alexandervortex.shelfie.feature.viewer.model.UI
 import javax.inject.Inject
 
 class ViewerUIFactory

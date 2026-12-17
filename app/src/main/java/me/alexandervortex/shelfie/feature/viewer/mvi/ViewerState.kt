@@ -1,7 +1,7 @@
 package me.alexandervortex.shelfie.feature.viewer.mvi
 
-import me.alexandervortex.shelfie.feature.player.MediaServiceState
-import me.alexandervortex.shelfie.ui.model.BookUIModel
+import me.alexandervortex.shelfie.feature.playback.MediaServiceState
+import me.alexandervortex.shelfie.feature.viewer.model.BookUIModel
 
 data class ViewerState(
     val book: BookUIModel? = null,

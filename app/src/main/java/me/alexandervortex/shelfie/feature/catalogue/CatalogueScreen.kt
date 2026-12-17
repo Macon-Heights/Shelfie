@@ -14,12 +14,12 @@ import androidx.navigation.NavHostController
 import me.alexandervortex.shelfie.feature.catalogue.mvi.CatalogueEffect
 import me.alexandervortex.shelfie.feature.catalogue.mvi.CatalogueIntent
 import me.alexandervortex.shelfie.feature.catalogue.mvi.CatalogueState
-import me.alexandervortex.shelfie.feature.navigation.AddBookRoute
-import me.alexandervortex.shelfie.feature.navigation.MediaViewerRoute
-import me.alexandervortex.shelfie.model.CatalogueItemModel
-import me.alexandervortex.shelfie.ui.model.CatalogueItemUIModel
-import me.alexandervortex.shelfie.ui.preview.BookPreviewFactory.getTitles
-import me.alexandervortex.shelfie.ui.preview.CombinedPreviews
+import me.alexandervortex.shelfie.app.navigation.AddBookRoute
+import me.alexandervortex.shelfie.app.navigation.MediaViewerRoute
+import me.alexandervortex.shelfie.domain.model.CatalogueItemModel
+import me.alexandervortex.shelfie.feature.catalogue.model.CatalogueItemUIModel
+import me.alexandervortex.shelfie.core.ui.preview.BookPreviewFactory.getTitles
+import me.alexandervortex.shelfie.core.ui.preview.CombinedPreviews
 
 @Composable
 fun CatalogueScreen(
