@@ -8,6 +8,7 @@ import me.alexandervortex.shelfie.domain.model.ImageModel
 import me.alexandervortex.shelfie.domain.model.InlineNode
 import me.alexandervortex.shelfie.domain.model.PreviewBookModel
 import me.alexandervortex.shelfie.domain.model.RichText
+import me.alexandervortex.shelfie.domain.model.ReadingPosition
 import me.alexandervortex.shelfie.feature.viewer.model.BookUIModel
 import me.alexandervortex.shelfie.feature.viewer.model.StyledText
 import me.alexandervortex.shelfie.feature.viewer.model.UI
@@ -32,8 +33,7 @@ object ViewerPreviewData {
             localPath = "fake_path",
             titleInfo = getTitleInfo(),
             elements = getElements(),
-            progressIndex = 0,
-            progressOffset = 0
+            readingPosition = ReadingPosition()
         )
     }
 

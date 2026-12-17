@@ -5,6 +5,8 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
@@ -12,7 +14,9 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
+import kotlinx.coroutines.flow.first
 import me.alexandervortex.shelfie.app.navigation.SettingsRoute
+import me.alexandervortex.shelfie.domain.model.ReadingPosition
 import me.alexandervortex.shelfie.feature.viewer.mvi.ViewerIntent
 
 @Composable
@@ -35,12 +39,11 @@ fun ViewerScreen(
     }
 
     LaunchedEffect(book) {
-        book?.let {
-            listState.scrollToItem(
-                index = serviceState.index,
-                scrollOffset = serviceState.offset
-            )
-        }
+        val loadedBook = book?.takeIf { it.id == id && it.elements.isNotEmpty() }
+            ?: return@LaunchedEffect
+        snapshotFlow { listState.layoutInfo.viewportSize.height }.first { it > 0 }
+        val position = loadedBook.readingPosition.within(loadedBook.elements.size)
+        listState.scrollToReadingPosition(position)
     }
 
     LaunchedEffect(state.error) {
@@ -55,36 +58,36 @@ fun ViewerScreen(
         }
     }
 
-    DisposableEffect(lifecycleOwner) {
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_STOP) {
-                viewModel.onIntent(
-                    ViewerIntent.SaveScrollStateOnDispose(
-                        id = id,
-                        index = listState.firstVisibleItemIndex,
-                        offset = listState.firstVisibleItemScrollOffset
-                    )
-                )
+    val currentBookId by rememberUpdatedState(book?.id)
+    val isPlaying by rememberUpdatedState(serviceState.isPlaying)
+    DisposableEffect(lifecycleOwner, id) {
+        val save = {
+            if (currentBookId == id && !isPlaying) {
+                listState.readingPosition()?.let { position ->
+                    viewModel.onIntent(ViewerIntent.SaveReadingPosition(id, position))
+                }
             }
         }
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_STOP) save()
+        }
         lifecycleOwner.lifecycle.addObserver(observer)
-
         onDispose {
             lifecycleOwner.lifecycle.removeObserver(observer)
-            viewModel.onIntent(
-                ViewerIntent.SaveScrollStateOnDispose(
-                    id = id,
-                    index = listState.firstVisibleItemIndex,
-                    offset = listState.firstVisibleItemScrollOffset
-                )
-            )
+            save()
             viewModel.onIntent(ViewerIntent.UnbindService)
         }
     }
 
-    LaunchedEffect(serviceState.index, serviceState.offset) {
-        if (serviceState.isPlaying) {
-            listState.animateScrollToItem(serviceState.index, scrollOffset = serviceState.offset)
+    LaunchedEffect(serviceState.position.index, serviceState.isPlaying, book?.id) {
+        if (serviceState.isPlaying && book?.id == id &&
+            serviceState.position.index in book.elements.indices
+        ) {
+            snapshotFlow { listState.layoutInfo.viewportSize.height }.first { it > 0 }
+            listState.scrollToReadingPosition(
+                ReadingPosition(serviceState.position.index),
+                animated = true,
+            )
         }
     }
 

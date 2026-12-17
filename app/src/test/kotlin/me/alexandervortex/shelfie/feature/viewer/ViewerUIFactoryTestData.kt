@@ -1,6 +1,7 @@
 package me.alexandervortex.shelfie.feature.viewer
 
 import me.alexandervortex.shelfie.domain.model.PreviewBookModel
+import me.alexandervortex.shelfie.domain.model.ReadingPosition
 import me.alexandervortex.shelfie.feature.viewer.model.BookUIModel
 import me.alexandervortex.shelfie.feature.viewer.model.StyledText
 import me.alexandervortex.shelfie.domain.model.TextStyleUIModel
@@ -75,8 +76,7 @@ object ViewerUIFactoryTestData {
                     )
                 )
             ),
-            progressIndex = 0,
-            progressOffset = 0
+            readingPosition = ReadingPosition()
         )
     }
 
@@ -232,8 +232,7 @@ object ViewerUIFactoryTestData {
                     )
                 )
             ),
-            progressIndex = 0,
-            progressOffset = 0
+            readingPosition = ReadingPosition()
         )
     }
 
@@ -249,8 +248,7 @@ object ViewerUIFactoryTestData {
                 coverImage = null,
                 gallery = emptyList()
             ), elements = emptyList(),
-            progressIndex = 0,
-            progressOffset = 0
+            readingPosition = ReadingPosition()
         )
     }
 
@@ -278,8 +276,7 @@ object ViewerUIFactoryTestData {
                     )
                 )
             ),
-            progressIndex = 0,
-            progressOffset = 0
+            readingPosition = ReadingPosition()
         )
     }
 }

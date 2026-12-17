@@ -6,7 +6,19 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Text
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.sp
+import me.alexandervortex.shelfie.BuildConfig
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -46,6 +58,9 @@ fun ViewerContent(
 ) {
     val book = state.book
     val padding = LocalAppSettings.padding.current
+    val readingPosition = remember(listState) {
+        derivedStateOf { listState.readingPosition() }
+    }.value
     Box(
         modifier = Modifier.fillMaxSize(),
         contentAlignment = Alignment.BottomEnd
@@ -73,7 +88,7 @@ fun ViewerContent(
                     },
                     label = "section_item_$index"
                 ) { animated ->
-                    val isCurrentElement = state.serviceState.index == index
+                    val isCurrentElement = state.serviceState.position.index == index
                     ComponentUI(
                         modifier = Modifier
                             .clickable {
@@ -82,7 +97,7 @@ fun ViewerContent(
                             .animateItem(placementSpec = tween()),
                         element = animated,
                         isCurrentElement = isCurrentElement,
-                        partIndex = state.serviceState.offset
+                        partIndex = state.serviceState.position.partIndex
                     )
                 }
             }
@@ -91,18 +106,39 @@ fun ViewerContent(
         PlayerUI(
             visible = state.isMenuVisible,
             state = state.serviceState,
-            index = remember { derivedStateOf { listState.firstVisibleItemIndex } }.value,
+            index = readingPosition?.index ?: 0,
             elements = book?.elements?.size ?: 0,
             settingsAction = { onSettingsClick.invoke() },
 
 //            onBookOpen = { nav.navigate(MediaViewerRoute(it.data.id).route) },
 
-            playPauseAction = { onIntent(ViewerIntent.TogglePlayPause(listState.firstVisibleItemIndex)) },
+            playPauseAction = { onIntent(ViewerIntent.TogglePlayPause(readingPosition?.index ?: 0)) },
             timerAction = { onIntent(ViewerIntent.ToggleTimer) },
             speedAction = { onIntent(ViewerIntent.ToggleSpeed) },
             sectionsAction = { onIntent(ViewerIntent.Sections) },
             nextAction = { onIntent(ViewerIntent.Next) }
         )
+        if (BuildConfig.DEBUG && book?.id?.isNotBlank() == true) {
+            Column(
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .fillMaxWidth()
+                    .fillMaxHeight(READING_LINE_FRACTION),
+                verticalArrangement = Arrangement.Bottom,
+            ) {
+                Text(
+                    text = "Reading line: item " +
+                        (readingPosition?.index?.toString() ?: "-") + ", " +
+                        (readingPosition?.offsetPx?.toString() ?: "-") + " px",
+                    modifier = Modifier
+                        .background(Color.Magenta.copy(alpha = 0.85f))
+                        .padding(horizontal = 6.dp, vertical = 2.dp),
+                    color = Color.White,
+                    fontSize = 11.sp,
+                )
+                Spacer(Modifier.fillMaxWidth().height(1.dp).background(Color.Magenta))
+            }
+        }
     }
 
     if (state.isSettingsVisible) {

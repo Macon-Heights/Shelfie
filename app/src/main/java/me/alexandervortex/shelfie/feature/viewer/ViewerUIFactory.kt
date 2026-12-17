@@ -17,13 +17,15 @@ class ViewerUIFactory
         model: ProgressBookModel?
     ): BookUIModel? {
         val result = model?.let {
+            val elements = model.book.document.children.flatMap { mapBookNode(it) }
             BookUIModel(
                 id = model.id,
                 localPath = model.localPath,
                 titleInfo = model.book.titleInfo,
-                elements = model.book.document.children.flatMap { mapBookNode(it) }.filterNotNull(),
-                progressIndex = model.progress.progressIndex,
-                progressOffset = model.progress.progressOffset
+                elements = elements,
+                readingPosition = model.progress.position.within(
+                    elements.size
+                )
             )
         }
         return result

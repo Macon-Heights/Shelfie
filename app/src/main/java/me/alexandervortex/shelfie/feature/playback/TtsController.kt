@@ -7,6 +7,7 @@ import me.alexandervortex.shelfie.feature.settings.model.SpeechRateValue
 import me.alexandervortex.shelfie.feature.settings.model.TimerValue
 import me.alexandervortex.shelfie.feature.viewer.model.BookUIModel
 import me.alexandervortex.shelfie.feature.viewer.model.UI
+import me.alexandervortex.shelfie.domain.model.ReadingPosition
 import java.util.Locale
 import java.util.concurrent.TimeUnit
 
@@ -16,7 +17,7 @@ class TtsController(
     private val errorAction: (String) -> Unit,
     private val scrollToIndex: (index: Int?, partIndex: Int?) -> Unit,
     private val onStateChanged: (Boolean) -> Unit = {},
-    private val saveScrollState: (String, Int, Int) -> Unit = { _, _, _ -> },
+    private val saveReadingPosition: (String, ReadingPosition) -> Unit = { _, _ -> },
 ) : TextToSpeech.OnInitListener {
 
     private var tts: TextToSpeech? = TextToSpeech(context, this)
@@ -87,12 +88,10 @@ class TtsController(
 
         isSpeaking = true
         onStateChanged(isSpeaking)
-        currentIndex = startIndex
+        currentIndex = startIndex.coerceIn(0, elements.lastIndex)
         currentPart = 0
 
-        bookModel?.let {
-            saveScrollState.invoke(it.id, currentIndex, currentPart)
-        }
+        savePosition()
 
         tts?.stop()
         speakNext()
@@ -107,9 +106,7 @@ class TtsController(
         currentIndex = (currentIndex + step).coerceIn(0, elements.lastIndex)
         currentPart = 0
 
-        bookModel?.let {
-            saveScrollState.invoke(it.id, currentIndex, currentPart)
-        }
+        savePosition()
 
         if (isSpeaking) {
             speakNext()
@@ -122,11 +119,7 @@ class TtsController(
         val model = bookModel ?: return stopSpeaking()
         val stopAt = stoppingTime
         if (stopAt != null && System.currentTimeMillis() >= stopAt) {
-            saveScrollState.invoke(
-                model.id,
-                currentIndex,
-                currentPart
-            )
+            savePosition()
 
             stopSpeaking()
             return
@@ -137,7 +130,7 @@ class TtsController(
 
         val textUi = elements[currentIndex] as? UI.ComplexText ?: run {
             currentIndex++
-            saveScrollState.invoke(model.id, currentIndex, 0)
+            savePosition()
             return speakNext()
         }
 
@@ -145,7 +138,7 @@ class TtsController(
         if (currentPart >= parts.size) {
             currentIndex++
             currentPart = 0
-            saveScrollState.invoke(model.id, currentIndex, currentPart)
+            savePosition()
             return speakNext()
         }
 
@@ -160,12 +153,18 @@ class TtsController(
         tts?.speak(sentence, TextToSpeech.QUEUE_FLUSH, null, utteranceId)
     }
 
+    private fun savePosition() {
+        val book = bookModel ?: return
+        // TTS part numbers must never be stored in the pixel-offset column.
+        if (book.elements.isNotEmpty()) {
+            saveReadingPosition(book.id, ReadingPosition(currentIndex.coerceIn(0, book.elements.lastIndex)))
+        }
+    }
+
     private fun stopSpeaking() {
         tts?.stop()
         isSpeaking = false
-        bookModel?.let {
-            saveScrollState.invoke(it.id, currentIndex, currentPart)
-        }
+        savePosition()
         onStateChanged(isSpeaking)
     }
 

@@ -35,8 +35,8 @@ class BookEntityMapper
             title = model.titleInfo.title,
             author = model.titleInfo.author,
             year = model.titleInfo.date,
-            scrollIndex = model.progressIndex,
-            scrollOffset = model.progressOffset,
+            scrollIndex = model.readingPosition.index,
+            scrollOffset = model.readingPosition.offsetPx,
             elements = model.elements.size
         )
         return entity

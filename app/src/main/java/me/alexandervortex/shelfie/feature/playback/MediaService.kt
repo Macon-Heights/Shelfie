@@ -28,11 +28,14 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import me.alexandervortex.shelfie.R
 import me.alexandervortex.shelfie.app.MainActivity
+import me.alexandervortex.shelfie.data.repository.BookRepository
 import me.alexandervortex.shelfie.feature.settings.model.SpeechRateValue
 import me.alexandervortex.shelfie.feature.settings.model.TimerValue
 import me.alexandervortex.shelfie.feature.settings.model.next
 import me.alexandervortex.shelfie.domain.model.ByteImageModel
+import me.alexandervortex.shelfie.domain.model.ReadingPosition
 import me.alexandervortex.shelfie.feature.viewer.model.BookUIModel
+import javax.inject.Inject
 
 private const val CHANNEL_ID = "shelfie_player"
 
@@ -45,6 +48,8 @@ private const val ACTION_PREV = "action_prev"
 @AndroidEntryPoint
 class MediaService : Service() {
 
+    @Inject lateinit var repository: BookRepository
+
     private val _state = MutableStateFlow(MediaServiceState())
     val state = _state.asStateFlow()
 
@@ -52,12 +57,6 @@ class MediaService : Service() {
 
     inner class LocalBinder : Binder() {
         fun getService(): MediaService = this@MediaService
-    }
-
-    private var onSaveProgress: ((bookId: String, index: Int, offset: Int) -> Unit)? = null
-
-    fun setOnSaveProgressListener(listener: (bookId: String, index: Int, offset: Int) -> Unit) {
-        onSaveProgress = listener
     }
 
     override fun onBind(intent: Intent?): IBinder = binder
@@ -77,11 +76,11 @@ class MediaService : Service() {
         mediaSession = MediaSessionCompat(this, "ShelfieTTS").apply {
             setCallback(object : MediaSessionCompat.Callback() {
                 override fun onPlay() = updatePlayback(
-                    true, _state.value.index
+                    true, _state.value.position.index
                 )
 
                 override fun onPause() = updatePlayback(
-                    false, _state.value.index
+                    false, _state.value.position.index
                 )
 
                 override fun onSkipToNext() {
@@ -112,8 +111,8 @@ class MediaService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
-            ACTION_PLAY -> updatePlayback(true, _state.value.index)
-            ACTION_PAUSE -> updatePlayback(false, _state.value.index)
+            ACTION_PLAY -> updatePlayback(true, _state.value.position.index)
+            ACTION_PAUSE -> updatePlayback(false, _state.value.position.index)
             ACTION_SPEED -> clickSpeed()
             ACTION_NEXT -> clickNext()
             ACTION_PREV -> clickPrev()
@@ -150,8 +149,7 @@ class MediaService : Service() {
             _state.update {
                 it.copy(
                     isPlaying = false,
-                    index = book.progressIndex,
-                    offset = book.progressOffset,
+                    position = SpeechPosition(book.readingPosition.index),
                     title = book.titleInfo.title,
                     author = book.titleInfo.author,
                     error = ""
@@ -171,8 +169,7 @@ class MediaService : Service() {
 
         _state.update {
             it.copy(
-                index = bookUIModel.progressIndex,
-                offset = bookUIModel.progressOffset,
+                position = SpeechPosition(bookUIModel.readingPosition.index),
                 author = bookUIModel.titleInfo.author,
                 title = bookUIModel.titleInfo.title,
                 speed = SpeechRateValue.DEFAULT,
@@ -188,7 +185,7 @@ class MediaService : Service() {
                 _state.update { it.copy(error = msg) }
             },
             scrollToIndex = { idx, part ->
-                _state.update { it.copy(index = idx ?: 0, offset = part ?: 0) }
+                _state.update { it.copy(position = SpeechPosition(idx ?: 0, part ?: 0)) }
                 updatePlaybackState()
             },
             onStateChanged = { isPlaying ->
@@ -198,8 +195,16 @@ class MediaService : Service() {
 
                 updatePlaybackState()
                 updateForeground()
-            }, saveScrollState = { id, index, offset ->
-                onSaveProgress?.invoke(id, index, offset)
+            }, saveReadingPosition = { id, position ->
+                playingBook?.takeIf { it.id == id }?.let { book ->
+                    scope.launch {
+                        repository.updateProgress(
+                            id,
+                            position.within(book.elements.size),
+                            book.elements.size,
+                        )
+                    }
+                }
             }
         )
     }

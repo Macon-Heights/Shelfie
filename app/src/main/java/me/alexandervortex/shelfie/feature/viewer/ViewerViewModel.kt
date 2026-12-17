@@ -23,6 +23,7 @@ import me.alexandervortex.shelfie.feature.viewer.mvi.ViewerEffect
 import me.alexandervortex.shelfie.feature.viewer.mvi.ViewerIntent
 import me.alexandervortex.shelfie.feature.viewer.mvi.ViewerState
 import me.alexandervortex.shelfie.domain.model.PreviewBookModel
+import me.alexandervortex.shelfie.domain.model.ReadingPosition
 import me.alexandervortex.shelfie.feature.viewer.model.BookUIModel
 import me.alexandervortex.shelfie.feature.viewer.model.UI
 import javax.inject.Inject
@@ -52,11 +53,7 @@ class ViewerViewModel
             ViewerIntent.BindService -> bindService()
             ViewerIntent.UnbindService -> unbindService()
             is ViewerIntent.TogglePlayPause -> togglePlayPause(intent.index)
-            is ViewerIntent.SaveScrollStateOnDispose -> saveScrollStateOnDispose(
-                intent.id,
-                intent.index,
-                intent.offset
-            )
+            is ViewerIntent.SaveReadingPosition -> saveReadingPosition(intent.id, intent.position)
 
             ViewerIntent.Next -> service?.clickNext()
             ViewerIntent.Sections -> _state.update { it.copy(isSectionsVisible = !it.isSectionsVisible) }
@@ -82,16 +79,6 @@ class ViewerViewModel
                 }
             }
 
-            newService.setOnSaveProgressListener { bookId, index, offset ->
-                viewModelScope.launch {
-                    repo.updateProgress(
-                        bookId,
-                        index,
-                        offset,
-                        _state.value.book?.elements?.size ?: 0
-                    )
-                }
-            }
         }
 
         override fun onServiceDisconnected(name: ComponentName?) {
@@ -112,7 +99,6 @@ class ViewerViewModel
 
     private fun unbindService() {
         if (!isBound) return
-        service?.setOnSaveProgressListener { _, _, _ -> }
         runCatching {
             context.unbindService(conn)
         }
@@ -165,18 +151,11 @@ class ViewerViewModel
         }
     }
 
-    private fun saveScrollStateOnDispose(
-        id: String,
-        index: Int,
-        offset: Int,
-    ) {
+    private fun saveReadingPosition(id: String, position: ReadingPosition) {
+        val book = _state.value.book?.takeIf { it.id == id } ?: return
+        if (_state.value.serviceState.isPlaying) return
         viewModelScope.launch {
-            repo.updateProgress(
-                id,
-                index,
-                offset,
-                _state.value.book?.elements?.size ?: 0
-            )
+            repo.updateProgress(id, position.within(book.elements.size), book.elements.size)
         }
     }
 

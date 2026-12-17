@@ -12,6 +12,7 @@ import me.alexandervortex.shelfie.domain.model.CatalogueItemModel
 import me.alexandervortex.shelfie.domain.model.PreviewBookModel
 import me.alexandervortex.shelfie.domain.model.ProgressBookModel
 import me.alexandervortex.shelfie.domain.model.ProgressModel
+import me.alexandervortex.shelfie.domain.model.ReadingPosition
 import javax.inject.Inject
 
 private val supportedBooks = setOf("fb2", "epub", "txt", "pdf")
@@ -69,11 +70,10 @@ class BookRepository
 
     suspend fun updateProgress(
         id: String,
-        index: Int,
-        offset: Int,
+        position: ReadingPosition,
         elements: Int,
     ) {
-        dao.updateProgress(id, index, offset, elements)
+        dao.updateProgress(id, position.index, position.offsetPx, elements)
     }
 
     suspend fun getBookModelById(id: String): ProgressBookModel? {
@@ -81,9 +81,8 @@ class BookRepository
 
         val progressBookModel = entity?.let {
             val progress = ProgressModel(
-                progressIndex = entity.scrollIndex,
-                progressOffset = entity.scrollOffset,
-                elements = entity.elements
+                position = ReadingPosition(entity.scrollIndex, entity.scrollOffset),
+                elements = entity.elements,
             )
 
             parser.getBookModelById(
