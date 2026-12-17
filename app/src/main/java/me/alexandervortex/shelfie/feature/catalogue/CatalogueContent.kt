@@ -73,14 +73,14 @@ fun CatalogueContent(
                 .fillMaxSize()
                 .animateContentSize(tween())
         ) {
-            item {
+            item(key = "catalogue:title") {
                 TitleUI(
                     modifier = Modifier.padding(vertical = 64.dp),
                     text = AnnotatedString(stringResource(R.string.catalogue_title))
                 )
             }
             if (state.pendingUpdate != null) {
-                item {
+                item(key = "catalogue:update") {
                     val model = CatalogueItemUIModel.Model(
                         isChecked = false, data = CatalogueItemModel(
                             author = stringResource(
@@ -107,11 +107,16 @@ fun CatalogueContent(
                 }
             }
             when {
-                state.books.isEmpty() -> item { EmptyStateUI(R.string.catalogue_empty) }
+                state.books.isEmpty() -> item(key = "catalogue:empty") { EmptyStateUI(R.string.catalogue_empty) }
                 else -> {
                     itemsIndexed(
                         state.books,
-                        key = { index, _ -> index }
+                        key = { index, book ->
+                            when (book) {
+                                is CatalogueItemUIModel.Model -> "book:${book.data.id}"
+                                CatalogueItemUIModel.Skeleton -> "skeleton:${index}"
+                            }
+                        }
                     ) { index, book ->
                         val bookModifier = if (book is CatalogueItemUIModel.Model) Modifier
                             .combinedClickable(
@@ -145,7 +150,7 @@ fun CatalogueContent(
                     }
                 }
             }
-            item {
+            item(key = "catalogue:footer") {
                 Spacer(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -221,10 +226,10 @@ fun CatalogueContent(
 @CombinedPreviews
 private fun PreviewCatalogue() {
     CombinedPreviews {
-        val books: List<CatalogueItemUIModel> = getTitles().map { title ->
+        val books: List<CatalogueItemUIModel> = getTitles().mapIndexed { index, title ->
             CatalogueItemUIModel.Model(
                 false, CatalogueItemModel(
-                    id = "",
+                    id = "preview-book-${index}",
                     localPath = "",
                     title = title.first(),
                     author = title.last(),
