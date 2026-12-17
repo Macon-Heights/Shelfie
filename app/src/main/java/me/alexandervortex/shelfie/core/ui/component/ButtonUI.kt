@@ -37,12 +37,12 @@ const val BUTTON_SMALL = MIN_SIZE
 fun ButtonUI(
     modifier: Modifier = Modifier,
     modifierAfter: Modifier = Modifier,
-    content: @Composable (Color) -> Unit,
     shape: Shape = SHAPE_L,
     containerColor: Color? = null,
     contentColor: Color? = null,
     onClick: (() -> Unit)? = null,
     enabled: Boolean = true,
+    content: @Composable (Color) -> Unit,
 ) {
     val colors = getColors()
     val defaultContainerColor = colors.primary
