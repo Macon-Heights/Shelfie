@@ -28,12 +28,14 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import me.alexandervortex.shelfie.R
 import me.alexandervortex.shelfie.app.MainActivity
+import me.alexandervortex.shelfie.data.repository.BookRepository
 import me.alexandervortex.shelfie.feature.settings.model.SpeechRateValue
 import me.alexandervortex.shelfie.feature.settings.model.TimerValue
 import me.alexandervortex.shelfie.feature.settings.model.next
 import me.alexandervortex.shelfie.domain.model.ByteImageModel
 import me.alexandervortex.shelfie.domain.model.ReadingPosition
 import me.alexandervortex.shelfie.feature.viewer.model.BookUIModel
+import javax.inject.Inject
 
 private const val CHANNEL_ID = "shelfie_player"
 
@@ -46,6 +48,8 @@ private const val ACTION_PREV = "action_prev"
 @AndroidEntryPoint
 class MediaService : Service() {
 
+    @Inject lateinit var repository: BookRepository
+
     private val _state = MutableStateFlow(MediaServiceState())
     val state = _state.asStateFlow()
 
@@ -53,12 +57,6 @@ class MediaService : Service() {
 
     inner class LocalBinder : Binder() {
         fun getService(): MediaService = this@MediaService
-    }
-
-    private var onSaveProgress: ((bookId: String, position: ReadingPosition) -> Unit)? = null
-
-    fun setOnSaveProgressListener(listener: (bookId: String, position: ReadingPosition) -> Unit) {
-        onSaveProgress = listener
     }
 
     override fun onBind(intent: Intent?): IBinder = binder
@@ -198,7 +196,15 @@ class MediaService : Service() {
                 updatePlaybackState()
                 updateForeground()
             }, saveReadingPosition = { id, position ->
-                onSaveProgress?.invoke(id, position)
+                playingBook?.takeIf { it.id == id }?.let { book ->
+                    scope.launch {
+                        repository.updateProgress(
+                            id,
+                            position.within(book.elements.size),
+                            book.elements.size,
+                        )
+                    }
+                }
             }
         )
     }

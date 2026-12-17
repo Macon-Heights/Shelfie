@@ -79,12 +79,6 @@ class ViewerViewModel
                 }
             }
 
-            newService.setOnSaveProgressListener { bookId, position ->
-                val book = _state.value.book?.takeIf { it.id == bookId } ?: return@setOnSaveProgressListener
-                viewModelScope.launch {
-                    repo.updateProgress(bookId, position.within(book.elements.size), book.elements.size)
-                }
-            }
         }
 
         override fun onServiceDisconnected(name: ComponentName?) {
@@ -105,7 +99,6 @@ class ViewerViewModel
 
     private fun unbindService() {
         if (!isBound) return
-        service?.setOnSaveProgressListener { _, _ -> }
         runCatching {
             context.unbindService(conn)
         }
