@@ -21,15 +21,15 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import me.alexandervortex.shelfie.R
-import me.alexandervortex.shelfie.model.ByteImageModel
-import me.alexandervortex.shelfie.model.PreviewBookModel
-import me.alexandervortex.shelfie.ui.component.ButtonUI
-import me.alexandervortex.shelfie.ui.component.new.CarouselImageUI
-import me.alexandervortex.shelfie.ui.component.new.ImageUI
-import me.alexandervortex.shelfie.ui.component.new.TitleUI
-import me.alexandervortex.shelfie.ui.preview.BookPreviewFactory.getImages
-import me.alexandervortex.shelfie.ui.preview.CombinedPreviews
-import me.alexandervortex.shelfie.ui.preview.getTitleInfo
+import me.alexandervortex.shelfie.domain.model.ByteImageModel
+import me.alexandervortex.shelfie.domain.model.PreviewBookModel
+import me.alexandervortex.shelfie.core.ui.component.ButtonUI
+import me.alexandervortex.shelfie.core.ui.component.CarouselImageUI
+import me.alexandervortex.shelfie.core.ui.component.ImageUI
+import me.alexandervortex.shelfie.core.ui.component.TitleUI
+import me.alexandervortex.shelfie.core.ui.preview.BookPreviewFactory.getImages
+import me.alexandervortex.shelfie.core.ui.preview.CombinedPreviews
+import me.alexandervortex.shelfie.core.ui.preview.getTitleInfo
 
 const val COVER_HEIGHT = 256
 const val CAROUSEL_HEIGHT = 128

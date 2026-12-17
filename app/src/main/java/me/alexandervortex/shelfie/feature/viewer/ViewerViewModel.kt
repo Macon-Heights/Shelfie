@@ -18,13 +18,13 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import me.alexandervortex.shelfie.data.repository.BookRepository
-import me.alexandervortex.shelfie.feature.player.MediaService
+import me.alexandervortex.shelfie.feature.playback.MediaService
 import me.alexandervortex.shelfie.feature.viewer.mvi.ViewerEffect
 import me.alexandervortex.shelfie.feature.viewer.mvi.ViewerIntent
 import me.alexandervortex.shelfie.feature.viewer.mvi.ViewerState
-import me.alexandervortex.shelfie.model.PreviewBookModel
-import me.alexandervortex.shelfie.ui.model.BookUIModel
-import me.alexandervortex.shelfie.ui.model.UI
+import me.alexandervortex.shelfie.domain.model.PreviewBookModel
+import me.alexandervortex.shelfie.feature.viewer.model.BookUIModel
+import me.alexandervortex.shelfie.feature.viewer.model.UI
 import javax.inject.Inject
 
 @HiltViewModel

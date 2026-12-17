@@ -5,7 +5,7 @@ import io.kotest.data.forAll
 import io.kotest.data.headers
 import io.kotest.data.row
 import io.kotest.data.table
-import me.alexandervortex.shelfie.base.transformerTest
+import me.alexandervortex.shelfie.testutil.transformerTest
 import me.alexandervortex.shelfie.data.mapper.ElementMapperTestData.binaries
 import me.alexandervortex.shelfie.data.mapper.ElementMapperTestData.paragraphComplex
 import me.alexandervortex.shelfie.data.mapper.ElementMapperTestData.paragraphComplexEpub

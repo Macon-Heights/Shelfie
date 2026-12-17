@@ -1,11 +1,11 @@
 package me.alexandervortex.shelfie.data.parser
 
-import me.alexandervortex.shelfie.base.ext.toSpineSection
+import me.alexandervortex.shelfie.domain.model.ext.toSpineSection
 import me.alexandervortex.shelfie.data.mapper.ElementMapper
-import me.alexandervortex.shelfie.model.BookDocument
-import me.alexandervortex.shelfie.model.ByteImageModel
-import me.alexandervortex.shelfie.model.ParsedBookModel
-import me.alexandervortex.shelfie.model.PreviewBookModel
+import me.alexandervortex.shelfie.domain.model.BookDocument
+import me.alexandervortex.shelfie.domain.model.ByteImageModel
+import me.alexandervortex.shelfie.domain.model.ParsedBookModel
+import me.alexandervortex.shelfie.domain.model.PreviewBookModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll

@@ -15,14 +15,14 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import me.alexandervortex.shelfie.R
-import me.alexandervortex.shelfie.base.ext.getColors
-import me.alexandervortex.shelfie.feature.settings.values.ThemeValue
-import me.alexandervortex.shelfie.feature.settings.values.next
-import me.alexandervortex.shelfie.feature.settings.values.prev
-import me.alexandervortex.shelfie.ui.component.SettingsItemUI
-import me.alexandervortex.shelfie.ui.component.new.TitleUI
-import me.alexandervortex.shelfie.ui.preview.CombinedPreviews
-import me.alexandervortex.shelfie.ui.theme.SHAPE_L
+import me.alexandervortex.shelfie.core.ui.ext.getColors
+import me.alexandervortex.shelfie.feature.settings.model.ThemeValue
+import me.alexandervortex.shelfie.feature.settings.model.next
+import me.alexandervortex.shelfie.feature.settings.model.prev
+import me.alexandervortex.shelfie.feature.settings.component.SettingsItemUI
+import me.alexandervortex.shelfie.core.ui.component.TitleUI
+import me.alexandervortex.shelfie.core.ui.preview.CombinedPreviews
+import me.alexandervortex.shelfie.core.ui.theme.SHAPE_L
 
 @Composable
 fun SettingsScreen(

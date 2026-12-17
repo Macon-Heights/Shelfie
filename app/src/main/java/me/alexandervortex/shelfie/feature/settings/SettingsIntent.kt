@@ -1,6 +1,6 @@
 package me.alexandervortex.shelfie.feature.settings
 
-import me.alexandervortex.shelfie.feature.settings.values.ThemeValue
+import me.alexandervortex.shelfie.feature.settings.model.ThemeValue
 
 sealed interface SettingsIntent {
     data class ChangeFont(val value: Int = 16) : SettingsIntent

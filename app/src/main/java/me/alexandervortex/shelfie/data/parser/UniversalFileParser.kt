@@ -2,11 +2,11 @@ package me.alexandervortex.shelfie.data.parser
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import me.alexandervortex.shelfie.data.helper.FileHelper
-import me.alexandervortex.shelfie.data.helper.ZipHelper
-import me.alexandervortex.shelfie.model.ParsedBookModel
-import me.alexandervortex.shelfie.model.ProgressBookModel
-import me.alexandervortex.shelfie.model.ProgressModel
+import me.alexandervortex.shelfie.data.local.file.FileHelper
+import me.alexandervortex.shelfie.data.local.file.ZipHelper
+import me.alexandervortex.shelfie.domain.model.ParsedBookModel
+import me.alexandervortex.shelfie.domain.model.ProgressBookModel
+import me.alexandervortex.shelfie.domain.model.ProgressModel
 import java.io.InputStream
 import java.util.zip.ZipFile
 import javax.inject.Inject

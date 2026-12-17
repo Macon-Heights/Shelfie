@@ -33,21 +33,21 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import me.alexandervortex.shelfie.R
-import me.alexandervortex.shelfie.base.ext.getColors
+import me.alexandervortex.shelfie.core.ui.ext.getColors
 import me.alexandervortex.shelfie.feature.catalogue.mvi.CatalogueState
-import me.alexandervortex.shelfie.feature.updater.AppUpdate
-import me.alexandervortex.shelfie.model.CatalogueItemModel
-import me.alexandervortex.shelfie.ui.component.BUTTON_BIG
-import me.alexandervortex.shelfie.ui.component.ButtonUI
-import me.alexandervortex.shelfie.ui.component.CatalogueItemUI
-import me.alexandervortex.shelfie.ui.component.ConfirmationUI
-import me.alexandervortex.shelfie.ui.component.EmptyStateUI
-import me.alexandervortex.shelfie.ui.component.new.TitleUI
-import me.alexandervortex.shelfie.ui.model.CatalogueItemUIModel
-import me.alexandervortex.shelfie.ui.preview.BookPreviewFactory.getTitles
-import me.alexandervortex.shelfie.ui.preview.CombinedPreviews
-import me.alexandervortex.shelfie.ui.theme.IC_ADD
-import me.alexandervortex.shelfie.ui.theme.IC_DELETE
+import me.alexandervortex.shelfie.feature.update.AppUpdate
+import me.alexandervortex.shelfie.domain.model.CatalogueItemModel
+import me.alexandervortex.shelfie.core.ui.component.BUTTON_BIG
+import me.alexandervortex.shelfie.core.ui.component.ButtonUI
+import me.alexandervortex.shelfie.feature.catalogue.component.CatalogueItemUI
+import me.alexandervortex.shelfie.core.ui.component.ConfirmationUI
+import me.alexandervortex.shelfie.core.ui.component.EmptyStateUI
+import me.alexandervortex.shelfie.core.ui.component.TitleUI
+import me.alexandervortex.shelfie.feature.catalogue.model.CatalogueItemUIModel
+import me.alexandervortex.shelfie.core.ui.preview.BookPreviewFactory.getTitles
+import me.alexandervortex.shelfie.core.ui.preview.CombinedPreviews
+import me.alexandervortex.shelfie.core.ui.theme.IC_ADD
+import me.alexandervortex.shelfie.core.ui.theme.IC_DELETE
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable

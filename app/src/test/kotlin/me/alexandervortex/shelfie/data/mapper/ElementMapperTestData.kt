@@ -1,11 +1,11 @@
 package me.alexandervortex.shelfie.data.mapper
 
-import me.alexandervortex.shelfie.model.BookDocument
-import me.alexandervortex.shelfie.model.BookNode
-import me.alexandervortex.shelfie.model.GroupKind
-import me.alexandervortex.shelfie.model.InlineNode
-import me.alexandervortex.shelfie.model.RichText
-import me.alexandervortex.shelfie.ui.model.TextStyleUIModel
+import me.alexandervortex.shelfie.domain.model.BookDocument
+import me.alexandervortex.shelfie.domain.model.BookNode
+import me.alexandervortex.shelfie.domain.model.GroupKind
+import me.alexandervortex.shelfie.domain.model.InlineNode
+import me.alexandervortex.shelfie.domain.model.RichText
+import me.alexandervortex.shelfie.domain.model.TextStyleUIModel
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Element
 

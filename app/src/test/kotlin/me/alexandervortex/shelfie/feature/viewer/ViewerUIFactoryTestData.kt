@@ -1,10 +1,10 @@
 package me.alexandervortex.shelfie.feature.viewer
 
-import me.alexandervortex.shelfie.model.PreviewBookModel
-import me.alexandervortex.shelfie.ui.model.BookUIModel
-import me.alexandervortex.shelfie.ui.model.StyledText
-import me.alexandervortex.shelfie.ui.model.TextStyleUIModel
-import me.alexandervortex.shelfie.ui.model.UI
+import me.alexandervortex.shelfie.domain.model.PreviewBookModel
+import me.alexandervortex.shelfie.feature.viewer.model.BookUIModel
+import me.alexandervortex.shelfie.feature.viewer.model.StyledText
+import me.alexandervortex.shelfie.domain.model.TextStyleUIModel
+import me.alexandervortex.shelfie.feature.viewer.model.UI
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Element
 
