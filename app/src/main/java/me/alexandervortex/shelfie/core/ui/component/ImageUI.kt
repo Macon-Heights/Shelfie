@@ -5,6 +5,7 @@ import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -30,13 +31,17 @@ fun ImageUI(
 
     // produceState cancels the in-flight job when the source changes or leaves composition.
     // The bitmap is published only after a background decode completes.
-    val decodedBitmap = produceState<Bitmap?>(initialValue = null, key1 = bytes) {
-        value = bytes?.let { image ->
-            withContext(Dispatchers.Default) {
-                decodeSampledBitmap(image)
+    // Key the state holder itself by source identity, not just its coroutine.
+    // Otherwise the old bitmap can remain visible while a new source decodes.
+    val decodedBitmap = key(bytes) {
+        produceState<Bitmap?>(initialValue = null, key1 = bytes) {
+            value = bytes?.let { image ->
+                withContext(Dispatchers.Default) {
+                    decodeSampledBitmap(image)
+                }
             }
-        }
-    }.value
+        }.value
+    }
 
     val bitmap = when (model) {
         is BitmapImageModel -> model.image
