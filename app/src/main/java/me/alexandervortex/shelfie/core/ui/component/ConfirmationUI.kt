@@ -56,16 +56,16 @@ fun ConfirmationUI(
             containerColor = getColors().error,
             contentColor = getColors().onError,
             modifierAfter = Modifier
-                .fillMaxWidth()
-                .clickable { onApprove.invoke() },
+                .fillMaxWidth(),
+            onClick = onApprove,
             content = { Text(text = approveText, color = it) }
         )
         Spacer(Modifier.size(BUTTON_GAP.dp))
         ButtonUI(
             shape = SHAPE_S,
             modifierAfter = Modifier
-                .fillMaxWidth()
-                .clickable { onDecline.invoke() },
+                .fillMaxWidth(),
+            onClick = onDecline,
             content = { Text(text = declineText, color = it) })
     }
 }

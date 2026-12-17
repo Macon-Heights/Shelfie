@@ -32,9 +32,7 @@ fun SettingsItemUI(
             containerColor = getColors().tertiary,
             contentColor = getColors().onTertiary,
             modifier = Modifier.padding(horizontal = 4.dp),
-            modifierAfter = Modifier.clickable {
-                onDecrease.invoke()
-            },
+            onClick = onDecrease,
             content = {
                 Icon(
                     imageVector = IC_PLAYER_PREV,
@@ -46,9 +44,7 @@ fun SettingsItemUI(
         Text(text = value)
         ButtonUI(
             modifier = Modifier.padding(start = 4.dp),
-            modifierAfter = Modifier.clickable {
-                onIncrease.invoke()
-            },
+            onClick = onIncrease,
             content = {
                 Icon(
                     imageVector = IC_PLAYER_NEXT,
@@ -59,9 +55,7 @@ fun SettingsItemUI(
         )
         ButtonUI(
             modifier = Modifier.padding(start = 4.dp),
-            modifierAfter = Modifier.clickable {
-                onReset.invoke()
-            },
+            onClick = onReset,
             content = {
                 Icon(
                     imageVector = IC_RESET,

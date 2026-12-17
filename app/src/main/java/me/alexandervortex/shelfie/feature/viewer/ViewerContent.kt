@@ -35,7 +35,7 @@ import me.alexandervortex.shelfie.feature.viewer.component.PlayerUI
 import me.alexandervortex.shelfie.feature.viewer.component.SectionsUI
 import me.alexandervortex.shelfie.feature.viewer.model.UI
 import me.alexandervortex.shelfie.core.ui.preview.CombinedPreviews
-import me.alexandervortex.shelfie.core.ui.preview.getTitleInfo
+import me.alexandervortex.shelfie.feature.viewer.preview.getTitleInfo
 
 @Composable
 fun ViewerContent(

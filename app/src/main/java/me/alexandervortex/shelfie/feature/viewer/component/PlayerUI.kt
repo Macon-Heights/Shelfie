@@ -30,6 +30,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import me.alexandervortex.shelfie.core.ui.component.BUTTON_BIG
+import me.alexandervortex.shelfie.core.ui.component.BUTTON_SMALL
 import me.alexandervortex.shelfie.core.ui.ext.clipNShadow
 import me.alexandervortex.shelfie.core.ui.ext.getColors
 import me.alexandervortex.shelfie.feature.playback.MediaServiceState
@@ -95,8 +97,7 @@ fun PlayerUI(
                         )
                     }
                     ButtonUI(
-                        modifier = Modifier.clickable { settingsAction.invoke() },
-                        modifierAfter = Modifier,
+                        onClick = settingsAction,
                         containerColor = getColors().surfaceVariant,
                         contentColor = getColors().onSurfaceVariant,
                         content = { color ->
@@ -136,8 +137,8 @@ fun PlayerUI(
                     ButtonWithLabel(IC_PLAYER_TIMER, state.timer.text) { timerAction.invoke() }
                     ButtonUI(
                         modifierAfter = Modifier
-                            .size(BUTTON_BIG.dp)
-                            .clickable { playPauseAction.invoke() },
+                            .size(BUTTON_BIG.dp),
+                        onClick = playPauseAction,
                         content = {
                             Icon(
                                 imageVector = playPauseIcon,
@@ -169,8 +170,8 @@ private fun ButtonWithLabel(
             containerColor = getColors().secondary,
             contentColor = getColors().onSecondary,
             modifierAfter = Modifier
-                .size(BUTTON_SMALL.dp)
-                .clickable { playPauseAction.invoke() },
+                .size(BUTTON_SMALL.dp),
+            onClick = playPauseAction,
             content = {
                 Icon(
                     imageVector = playPauseIcon,

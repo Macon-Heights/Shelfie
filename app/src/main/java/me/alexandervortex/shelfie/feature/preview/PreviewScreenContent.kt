@@ -29,7 +29,7 @@ import me.alexandervortex.shelfie.core.ui.component.ImageUI
 import me.alexandervortex.shelfie.core.ui.component.TitleUI
 import me.alexandervortex.shelfie.core.ui.preview.BookPreviewFactory.getImages
 import me.alexandervortex.shelfie.core.ui.preview.CombinedPreviews
-import me.alexandervortex.shelfie.core.ui.preview.getTitleInfo
+import me.alexandervortex.shelfie.feature.viewer.preview.getTitleInfo
 
 const val COVER_HEIGHT = 256
 const val CAROUSEL_HEIGHT = 128
@@ -72,9 +72,7 @@ fun PreviewScreenContent(
                     Text(it)
                     Spacer(Modifier.size(VERTICAL_GAP.dp))
                 }
-                ButtonUI(modifier = Modifier.fillMaxWidth(), modifierAfter = Modifier.clickable {
-                    onImport.invoke()
-                }, content = {
+                ButtonUI(modifier = Modifier.fillMaxWidth(), onClick = onImport, content = {
                     Text(
                         text = stringResource(R.string.add_book_import_title), color = it
                     )
