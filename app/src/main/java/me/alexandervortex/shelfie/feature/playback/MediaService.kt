@@ -138,29 +138,10 @@ class MediaService : Service() {
             return
         }
 
-        if (playingBook == null) {
-            initTtsController(book)
-            return
-        }
+        // Binding a reader to the same book must not restart background narration.
+        if (playingBook?.id == book.id && ttsController != null) return
 
-        scope.launch {
-            ttsController?.release()
-
-            _state.update {
-                it.copy(
-                    isPlaying = false,
-                    position = SpeechPosition(book.readingPosition.index),
-                    title = book.titleInfo.title,
-                    author = book.titleInfo.author,
-                    error = ""
-                )
-            }
-            playingBook = book
-
-            updateMediaSession()
-
-            initTtsController(book)
-        }
+        initTtsController(book)
     }
 
     private fun initTtsController(bookUIModel: BookUIModel) {
