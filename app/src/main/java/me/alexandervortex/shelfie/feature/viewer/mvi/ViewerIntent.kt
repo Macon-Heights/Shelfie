@@ -1,5 +1,7 @@
 package me.alexandervortex.shelfie.feature.viewer.mvi
 
+import me.alexandervortex.shelfie.domain.model.ReadingPosition
+
 sealed interface ViewerIntent {
 
     data class LoadBook(val id: String) : ViewerIntent
@@ -7,10 +9,9 @@ sealed interface ViewerIntent {
     data object BindService : ViewerIntent
 
     data object UnbindService : ViewerIntent
-    data class SaveScrollStateOnDispose(
+    data class SaveReadingPosition(
         val id: String,
-        val index: Int,
-        val offset: Int,
+        val position: ReadingPosition,
     ) : ViewerIntent
 
     data class TogglePlayPause(val index: Int) : ViewerIntent

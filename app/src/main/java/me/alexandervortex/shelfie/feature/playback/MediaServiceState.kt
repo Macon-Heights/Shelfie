@@ -10,9 +10,13 @@ data class MediaServiceState(
     val speed: SpeechRateValue = SpeechRateValue.DEFAULT,
     val timer: TimerValue = TimerValue.OFF,
 
-    val index: Int = 0,
-    val offset: Int = 0,
+    val position: SpeechPosition = SpeechPosition(),
 
     val title: String? = null,
     val author: String? = null,
+)
+/** TTS state: a part index is not a scroll offset in pixels. */
+data class SpeechPosition(
+    val index: Int = 0,
+    val partIndex: Int = 0,
 )

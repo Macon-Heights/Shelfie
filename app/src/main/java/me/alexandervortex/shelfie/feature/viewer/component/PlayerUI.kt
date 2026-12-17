@@ -35,6 +35,7 @@ import me.alexandervortex.shelfie.core.ui.component.BUTTON_SMALL
 import me.alexandervortex.shelfie.core.ui.ext.clipNShadow
 import me.alexandervortex.shelfie.core.ui.ext.getColors
 import me.alexandervortex.shelfie.feature.playback.MediaServiceState
+import me.alexandervortex.shelfie.feature.playback.SpeechPosition
 import me.alexandervortex.shelfie.feature.settings.model.SpeechRateValue
 import me.alexandervortex.shelfie.feature.settings.model.TimerValue
 import me.alexandervortex.shelfie.feature.viewer.ViewerContent
@@ -205,7 +206,7 @@ fun MediaViewerPreview2() {
                         title = "Frankenstein",
                         speed = SpeechRateValue.FAST,
                         timer = TimerValue.MIN_20,
-                        index = 3,
+                        position = SpeechPosition(index = 3),
                     ),
             ),
             listState = LazyListState(),
