@@ -114,7 +114,7 @@ fun CatalogueContent(
                         key = { index, book ->
                             when (book) {
                                 is CatalogueItemUIModel.Model -> "book:${book.data.id}"
-                                CatalogueItemUIModel.Skeleton -> "skeleton:$" + "{index}"
+                                CatalogueItemUIModel.Skeleton -> "skeleton:${index}"
                             }
                         }
                     ) { index, book ->
