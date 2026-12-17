@@ -28,19 +28,25 @@ object ViewerUIFactoryTestData {
                 gallery = emptyList()
             ),
             elements = listOf(
-                UI.ComplexText(
-                    parts = listOf(
-                        StyledText(
-                            styles = emptySet(),
-                            text = "Ночь на мосту"
+                UI.Heading(
+                    level = 1,
+                    content = UI.ComplexText(
+                        parts = listOf(
+                            StyledText(
+                                styles = emptySet(),
+                                text = "Ночь на мосту"
+                            )
                         )
                     )
                 ),
-                UI.ComplexText(
-                    parts = listOf(
-                        StyledText(
-                            styles = emptySet(),
-                            text = "По мотивам народных поверий"
+                UI.Heading(
+                    level = 2,
+                    content = UI.ComplexText(
+                        parts = listOf(
+                            StyledText(
+                                styles = emptySet(),
+                                text = "По мотивам народных поверий"
+                            )
                         )
                     )
                 ),
@@ -86,11 +92,14 @@ object ViewerUIFactoryTestData {
                 coverImage = null,
                 gallery = emptyList()
             ), elements = listOf(
-                UI.ComplexText(
-                    parts = listOf(
-                        StyledText(
-                            styles = setOf(TextStyleUIModel.Bold),
-                            text = "Введение"
+                UI.Heading(
+                    level = 1,
+                    content = UI.ComplexText(
+                        parts = listOf(
+                            StyledText(
+                                styles = setOf(TextStyleUIModel.Bold),
+                                text = "Введение"
+                            )
                         )
                     )
                 ),
