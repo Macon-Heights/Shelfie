@@ -24,7 +24,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -45,16 +44,6 @@ fun ComponentUI(
     isCurrentElement: Boolean,
     partIndex: Int,
 ) {
-    val animatedColor by rememberInfiniteTransition(label = "skeleton").animateColor(
-        initialValue = getColors().surfaceVariant,
-        targetValue = getColors().surfaceContainer,
-        animationSpec = infiniteRepeatable(
-            animation = tween(DefaultDurationMillis * 3, easing = LinearEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "skeleton_color"
-    )
-
     val fontSize = LocalAppSettings.fontSize.current
     val lineHeight = LocalAppSettings.lineHeight.current
     when (element) {
@@ -93,32 +82,49 @@ fun ComponentUI(
             )
         }
 
-        UI.Skeleton -> {
-            Column {
-                repeat(3) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height((fontSize * (1 + lineHeight)).dp)
-                    ) {
-                        Text(
-                            text = " ",
-                            fontSize = fontSize.sp,
-                            textAlign = TextAlign.Justify,
-                            modifier = modifier
-                                .fillMaxWidth()
-                                .clip(SHAPE_S)
-                                .background(animatedColor)
-                        )
-                    }
-                }
-                Spacer(
-                    modifier = modifier
-                        .fillMaxWidth()
-                        .padding(bottom = (fontSize * 2).dp)
-                )
-            }
+        UI.Skeleton -> SkeletonContent(
+            modifier = modifier,
+            fontSize = fontSize,
+            lineHeight = lineHeight,
+        )
+    }
+}
+
+/**
+ * Owns its animation only while a skeleton is actually in composition.
+ * A normal book element no longer allocates an infinite transition.
+ */
+@Composable
+private fun SkeletonContent(
+    modifier: Modifier,
+    fontSize: Int,
+    lineHeight: Float,
+) {
+    val colors = getColors()
+    val animatedColor by rememberInfiniteTransition(label = "skeleton").animateColor(
+        initialValue = colors.surfaceVariant,
+        targetValue = colors.surfaceContainer,
+        animationSpec = infiniteRepeatable(
+            animation = tween(DefaultDurationMillis * 3, easing = LinearEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "skeleton_color"
+    )
+    Column(modifier = modifier) {
+        repeat(3) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height((fontSize * (1 + lineHeight)).dp)
+                    .clip(SHAPE_S)
+                    .background(animatedColor)
+            )
         }
+        Spacer(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = (fontSize * 2).dp)
+        )
     }
 }
 
