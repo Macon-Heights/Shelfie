@@ -16,6 +16,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import kotlinx.coroutines.flow.first
 import me.alexandervortex.shelfie.app.navigation.SettingsRoute
+import me.alexandervortex.shelfie.domain.model.ReadingPosition
 import me.alexandervortex.shelfie.feature.viewer.mvi.ViewerIntent
 
 @Composable
@@ -42,7 +43,7 @@ fun ViewerScreen(
             ?: return@LaunchedEffect
         snapshotFlow { listState.layoutInfo.viewportSize.height }.first { it > 0 }
         val position = loadedBook.readingPosition.within(loadedBook.elements.size)
-        listState.scrollToItem(position.index, position.scrollOffsetFor(listState.readingLinePx()))
+        listState.scrollToReadingPosition(position)
     }
 
     LaunchedEffect(state.error) {
@@ -83,9 +84,9 @@ fun ViewerScreen(
             serviceState.position.index in book.elements.indices
         ) {
             snapshotFlow { listState.layoutInfo.viewportSize.height }.first { it > 0 }
-            listState.animateScrollToItem(
-                serviceState.position.index,
-                scrollOffset = -listState.readingLinePx(),
+            listState.scrollToReadingPosition(
+                ReadingPosition(serviceState.position.index),
+                animated = true,
             )
         }
     }
