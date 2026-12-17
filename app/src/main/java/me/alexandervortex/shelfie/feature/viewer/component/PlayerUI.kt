@@ -30,6 +30,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import me.alexandervortex.shelfie.core.ui.component.BUTTON_BIG
+import me.alexandervortex.shelfie.core.ui.component.BUTTON_SMALL
 import me.alexandervortex.shelfie.core.ui.ext.clipNShadow
 import me.alexandervortex.shelfie.core.ui.ext.getColors
 import me.alexandervortex.shelfie.feature.playback.MediaServiceState

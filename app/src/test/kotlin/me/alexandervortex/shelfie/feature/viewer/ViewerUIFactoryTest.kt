@@ -19,7 +19,7 @@ import me.alexandervortex.shelfie.domain.model.ParsedBookModel
 import me.alexandervortex.shelfie.domain.model.ProgressBookModel
 import me.alexandervortex.shelfie.domain.model.ProgressModel
 import me.alexandervortex.shelfie.feature.viewer.model.BookUIModel
-import me.alexandervortex.shelfie.core.ui.preview.getTitleInfo
+import me.alexandervortex.shelfie.feature.viewer.preview.getTitleInfo
 
 class ViewerUIFactoryTest : BehaviorSpec({
     val factory = ViewerUIFactory()

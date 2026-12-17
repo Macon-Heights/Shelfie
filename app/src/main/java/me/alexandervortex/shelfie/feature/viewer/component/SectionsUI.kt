@@ -12,6 +12,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastAll
 import androidx.compose.ui.util.fastAny
+import me.alexandervortex.shelfie.core.ui.component.BOX_PADDING
 import me.alexandervortex.shelfie.core.ui.ext.getColors
 import me.alexandervortex.shelfie.feature.viewer.model.UI
 import me.alexandervortex.shelfie.core.ui.theme.SHAPE_M
