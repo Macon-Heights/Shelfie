@@ -41,9 +41,12 @@ fun ButtonUI(
     shape: Shape = SHAPE_L,
     containerColor: Color? = null,
     contentColor: Color? = null,
+    onClick: (() -> Unit)? = null,
+    enabled: Boolean = true,
 ) {
-    val DEFAULT_CONTAINER_COLOR = getColors().primary
-    val DEFAULT_CONTENT_COLOR = getColors().onPrimary
+    val colors = getColors()
+    val defaultContainerColor = colors.primary
+    val defaultContentColor = colors.onPrimary
 
     Box(
         contentAlignment = Alignment.Center,
@@ -53,9 +56,13 @@ fun ButtonUI(
                 minWidth = MIN_SIZE.dp
             )
             .clipNShadow(shape)
-            .background(containerColor ?: DEFAULT_CONTAINER_COLOR)
+            .background(containerColor ?: defaultContainerColor)
             .then(modifierAfter)
-    ) { content.invoke(contentColor ?: DEFAULT_CONTENT_COLOR) }
+            .then(
+                if (onClick != null) Modifier.clickable(enabled = enabled, onClick = onClick)
+                else Modifier
+            )
+    ) { content(contentColor ?: defaultContentColor) }
 }
 
 @Composable
@@ -67,9 +74,8 @@ private fun ButtonPreview() {
                 modifier = Modifier
                     .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))
                     .padding(32.dp),
-                modifierAfter = Modifier
-                    .size(BUTTON_BIG.dp)
-                    .clickable { },
+                modifierAfter = Modifier.size(BUTTON_BIG.dp),
+                onClick = {},
                 content = {
                     Icon(
                         imageVector = IC_ADD,
