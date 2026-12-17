@@ -29,7 +29,7 @@ import me.alexandervortex.shelfie.core.ui.component.ImageUI
 import me.alexandervortex.shelfie.core.ui.component.TitleUI
 import me.alexandervortex.shelfie.core.ui.preview.BookPreviewFactory.getImages
 import me.alexandervortex.shelfie.core.ui.preview.CombinedPreviews
-import me.alexandervortex.shelfie.core.ui.preview.getTitleInfo
+import me.alexandervortex.shelfie.feature.viewer.preview.getTitleInfo
 
 const val COVER_HEIGHT = 256
 const val CAROUSEL_HEIGHT = 128
