@@ -226,10 +226,10 @@ fun CatalogueContent(
 @CombinedPreviews
 private fun PreviewCatalogue() {
     CombinedPreviews {
-        val books: List<CatalogueItemUIModel> = getTitles().map { title ->
+        val books: List<CatalogueItemUIModel> = getTitles().mapIndexed { index, title ->
             CatalogueItemUIModel.Model(
                 false, CatalogueItemModel(
-                    id = "",
+                    id = "preview-book-${index}",
                     localPath = "",
                     title = title.first(),
                     author = title.last(),
