@@ -23,11 +23,13 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import kotlinx.coroutines.launch
 import androidx.hilt.navigation.compose.hiltViewModel
 import me.alexandervortex.shelfie.BuildConfig
 import me.alexandervortex.shelfie.core.ui.ext.getColors
@@ -35,6 +37,7 @@ import me.alexandervortex.shelfie.core.ui.preview.CombinedPreviews
 import me.alexandervortex.shelfie.domain.model.ParsedBookModel
 import me.alexandervortex.shelfie.domain.model.ProgressBookModel
 import me.alexandervortex.shelfie.domain.model.ProgressModel
+import me.alexandervortex.shelfie.domain.model.ReadingPosition
 import me.alexandervortex.shelfie.feature.settings.LocalAppSettings
 import me.alexandervortex.shelfie.feature.settings.SettingsScreen
 import me.alexandervortex.shelfie.feature.settings.SettingsViewModel
@@ -56,6 +59,7 @@ fun ViewerContent(
 ) {
     val book = state.book
     val padding = LocalAppSettings.padding.current
+    val scope = rememberCoroutineScope()
     val readingPosition = remember(listState) {
         derivedStateOf { listState.readingPosition() }
     }.value
@@ -134,8 +138,28 @@ fun ViewerContent(
     }
 
     if (state.isSectionsVisible) {
-        Dialog(onDismissRequest = { onIntent(ViewerIntent.ToggleSections) }) {
-            SectionsUI(state.book?.elements.orEmpty())
+        val dismissSections = { onIntent(ViewerIntent.ToggleSections) }
+        Dialog(onDismissRequest = dismissSections) {
+            SectionsUI(
+                items = book?.elements.orEmpty(),
+                currentElementIndex = readingPosition?.index ?: book?.readingPosition?.index ?: 0,
+                isPlaybackActive = state.serviceState.isPlaying,
+                onDismiss = dismissSections,
+                onChapterClick = { index ->
+                    scope.launch {
+                        listState.scrollToReadingPosition(ReadingPosition(index))
+                        book?.takeIf { it.id.isNotBlank() }?.let {
+                            onIntent(
+                                ViewerIntent.SaveReadingPosition(
+                                    it.id,
+                                    listState.readingPosition() ?: ReadingPosition(index),
+                                )
+                            )
+                        }
+                        dismissSections()
+                    }
+                },
+            )
         }
     }
 }

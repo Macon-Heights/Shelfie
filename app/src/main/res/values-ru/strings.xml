@@ -25,4 +25,11 @@
     <string name="update_dialog_subtitle">Новая версия v%s готова к установке.</string>
     <string name="update_dialog_approve">Обновить</string>
     <string name="update_dialog_decline">Позже</string>
+    <string name="chapters_title">Оглавление</string>
+    <string name="chapters_count">Глав: %1$d</string>
+    <string name="chapters_close">Закрыть оглавление</string>
+    <string name="chapters_current">Текущая глава</string>
+    <string name="chapters_empty">В этой книге не найдено глав.</string>
+    <string name="chapters_hint">Выберите главу, чтобы продолжить чтение.</string>
+    <string name="chapters_pause_playback">Приостановите озвучивание для перехода к главе.</string>
 </resources>

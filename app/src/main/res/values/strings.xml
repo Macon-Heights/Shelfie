@@ -25,4 +25,11 @@
     <string name="update_dialog_subtitle">New version v%s is ready to install.</string>
     <string name="update_dialog_approve">Update</string>
     <string name="update_dialog_decline">Later</string>
+    <string name="chapters_title">Contents</string>
+    <string name="chapters_count">%1$d chapters</string>
+    <string name="chapters_close">Close contents</string>
+    <string name="chapters_current">Current chapter</string>
+    <string name="chapters_empty">No chapters found in this book.</string>
+    <string name="chapters_hint">Choose a chapter to continue reading.</string>
+    <string name="chapters_pause_playback">Pause narration to jump to a chapter.</string>
 </resources>
