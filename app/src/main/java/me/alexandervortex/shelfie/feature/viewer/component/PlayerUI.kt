@@ -26,10 +26,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import me.alexandervortex.shelfie.R
 import me.alexandervortex.shelfie.core.ui.component.BUTTON_BIG
 import me.alexandervortex.shelfie.core.ui.component.BUTTON_SMALL
 import me.alexandervortex.shelfie.core.ui.ext.clipNShadow
@@ -135,7 +137,7 @@ fun PlayerUI(
                 ) {
                     val playPauseIcon = if (state.isPlaying) IC_PLAYER_PAUSE else IC_PLAYER_PLAY
 
-                    ButtonWithLabel(IC_PLAYER_SECTIONS) { sectionsAction.invoke() }
+                    ButtonWithLabel(IC_PLAYER_SECTIONS, contentDescription = stringResource(R.string.chapters_title)) { sectionsAction.invoke() }
                     ButtonWithLabel(IC_PLAYER_TIMER, state.timer.text) { timerAction.invoke() }
                     ButtonUI(
                         modifierAfter = Modifier
@@ -163,6 +165,7 @@ fun PlayerUI(
 private fun ButtonWithLabel(
     playPauseIcon: ImageVector,
     text: String? = null,
+    contentDescription: String? = null,
     playPauseAction: () -> Unit,
 ) {
     Column(
@@ -177,7 +180,7 @@ private fun ButtonWithLabel(
             content = {
                 Icon(
                     imageVector = playPauseIcon,
-                    contentDescription = null,
+                    contentDescription = contentDescription,
                     tint = it
                 )
             }
