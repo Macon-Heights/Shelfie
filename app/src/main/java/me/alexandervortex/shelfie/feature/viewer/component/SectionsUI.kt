@@ -13,11 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.KeyboardArrowRight
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -38,7 +33,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import me.alexandervortex.shelfie.R
+import me.alexandervortex.shelfie.core.ui.theme.AppSpacing
+import me.alexandervortex.shelfie.core.ui.theme.IC_CLOSE
+import me.alexandervortex.shelfie.core.ui.theme.SHAPE_L
+import me.alexandervortex.shelfie.core.ui.theme.SHAPE_M
 import me.alexandervortex.shelfie.feature.viewer.model.UI
+
+private val MAX_DIALOG_HEIGHT = 600.dp
 
 internal data class ChapterEntry(
     val elementIndex: Int,
@@ -71,14 +72,21 @@ fun SectionsUI(
     val colors = MaterialTheme.colorScheme
 
     Surface(
-        modifier = Modifier.fillMaxWidth().heightIn(max = 600.dp),
-        shape = RoundedCornerShape(28.dp),
+        modifier = Modifier.fillMaxWidth().heightIn(max = MAX_DIALOG_HEIGHT),
+        shape = SHAPE_L,
         color = colors.surfaceContainerHigh,
         tonalElevation = 4.dp,
     ) {
         Column {
             Row(
-                modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 12.dp, top = 16.dp, bottom = 12.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(
+                        start = AppSpacing.xl,
+                        end = AppSpacing.md,
+                        top = AppSpacing.lg,
+                        bottom = AppSpacing.md,
+                    ),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(Modifier.weight(1f)) {
@@ -94,7 +102,7 @@ fun SectionsUI(
                     )
                 }
                 IconButton(onClick = onDismiss) {
-                    Icon(Icons.Default.Close, contentDescription = stringResource(R.string.chapters_close))
+                    Icon(IC_CLOSE, contentDescription = stringResource(R.string.chapters_close))
                 }
             }
 
@@ -103,15 +111,15 @@ fun SectionsUI(
             if (chapters.isEmpty()) {
                 Text(
                     stringResource(R.string.chapters_empty),
-                    modifier = Modifier.padding(32.dp),
+                    modifier = Modifier.padding(AppSpacing.xxl),
                     style = MaterialTheme.typography.bodyLarge,
                     color = colors.onSurfaceVariant,
                 )
             } else {
                 LazyColumn(
                     modifier = Modifier.weight(1f, fill = false),
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    contentPadding = PaddingValues(horizontal = AppSpacing.sm, vertical = AppSpacing.sm),
+                    verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
                 ) {
                     itemsIndexed(chapters, key = { _, chapter -> chapter.elementIndex }) { number, chapter ->
                         val isCurrent = chapter.elementIndex == currentChapter
@@ -121,7 +129,7 @@ fun SectionsUI(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(16.dp))
+                                .clip(SHAPE_M)
                                 .background(background)
                                 .semantics { selected = isCurrent }
                                 .clickable(
@@ -129,16 +137,16 @@ fun SectionsUI(
                                     role = Role.Button,
                                     onClick = { onChapterClick(chapter.elementIndex) },
                                 )
-                                .padding(horizontal = 12.dp, vertical = 14.dp),
+                                .padding(horizontal = AppSpacing.md, vertical = AppSpacing.sm),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(
                                 (number + 1).toString().padStart(2, '0'),
-                                modifier = Modifier.width(32.dp),
+                                modifier = Modifier.width(AppSpacing.xxl),
                                 style = MaterialTheme.typography.labelMedium,
                                 color = if (isCurrent) colors.primary else colors.onSurfaceVariant,
                             )
-                            Spacer(Modifier.width((chapter.level - 1).coerceAtMost(4).times(8).dp))
+                            Spacer(Modifier.width(AppSpacing.sm * (chapter.level - 1).coerceAtMost(4)))
                             Text(
                                 chapter.title,
                                 modifier = Modifier.weight(1f),
@@ -148,11 +156,7 @@ fun SectionsUI(
                                 maxLines = 2,
                                 overflow = TextOverflow.Ellipsis,
                             )
-                            Icon(
-                                if (isCurrent) Icons.Default.Check else Icons.Default.KeyboardArrowRight,
-                                contentDescription = if (isCurrent) stringResource(R.string.chapters_current) else null,
-                                tint = if (isCurrent) colors.primary else colors.onSurfaceVariant,
-                            )
+
                         }
                     }
                 }
@@ -163,7 +167,7 @@ fun SectionsUI(
                 stringResource(
                     if (isPlaybackActive) R.string.chapters_pause_playback else R.string.chapters_hint
                 ),
-                modifier = Modifier.padding(horizontal = 24.dp, vertical = 16.dp),
+                modifier = Modifier.padding(horizontal = AppSpacing.lg, vertical = AppSpacing.md),
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.onSurfaceVariant,
             )
