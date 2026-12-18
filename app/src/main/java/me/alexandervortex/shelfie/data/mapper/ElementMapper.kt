@@ -21,16 +21,26 @@ class ElementMapper
     suspend fun map(
         root: Element?,
         binaries: Map<String, ByteArray>,
+        resourceId: String = "document",
     ): BookDocument = withContext(Dispatchers.Default) {
+
         if (root == null) {
             return@withContext BookDocument(emptyList())
         }
+
+        val duplicateIds = root.getAllElements()
+            .mapNotNull { it.attr("id").ifBlank { it.attr("xml:id") }.trim().takeIf(String::isNotEmpty) }
+            .groupingBy { it }
+            .eachCount()
+            .filterValues { it > 1 }
+            .keys
 
         BookDocument(
             children = mapNodes(
                 nodes = root.childNodes(),
                 binaries = binaries,
                 parentPath = "root",
+                ids = NodeIds(resourceId, duplicateIds),
             )
         )
     }
@@ -39,6 +49,8 @@ class ElementMapper
         nodes: List<Node>,
         binaries: Map<String, ByteArray>,
         parentPath: String,
+        ids: NodeIds,
+        excluded: Element? = null,
     ): List<BookNode> {
 
         val result = mutableListOf<BookNode>()
@@ -51,7 +63,7 @@ class ElementMapper
 
             if (content != null && content.plainText.isNotBlank()) {
                 result += BookNode.Paragraph(
-                    id = "$parentPath/text-${result.size}",
+                    id = ids.inlineParagraph(parentPath, result.size),
                     content = content,
                 )
             }
@@ -61,6 +73,7 @@ class ElementMapper
 
         nodes.forEachIndexed { index, node ->
             yield()
+            if (node === excluded) return@forEachIndexed
 
             val path = "$parentPath/$index"
 
@@ -82,6 +95,7 @@ class ElementMapper
                             element = node,
                             binaries = binaries,
                             path = path,
+                            ids = ids,
                         )?.let(result::add)
                     } else {
                         pendingInline += mapInlineElement(
@@ -104,11 +118,12 @@ class ElementMapper
         element: Element,
         binaries: Map<String, ByteArray>,
         path: String,
+        ids: NodeIds,
     ): BookNode? {
 
         val tag = element.tagName().lowercase()
         val classes = element.classNames().map { it.lowercase() } // todo
-        val id = elementId(element, path)
+        val id = ids.element(element, path)
 
         fun isType(type: String) = tag == type || classes.any { it.contains(type) } // todo
 
@@ -119,6 +134,7 @@ class ElementMapper
                     element = element,
                     binaries = binaries,
                     path = path,
+                    ids = ids,
                 )
             }
 
@@ -180,6 +196,7 @@ class ElementMapper
                     binaries = binaries,
                     path = path,
                     kind = GroupKind.Quote,
+                    ids = ids,
                 )
             }
 
@@ -189,6 +206,7 @@ class ElementMapper
                     binaries = binaries,
                     path = path,
                     kind = GroupKind.Poem,
+                    ids = ids,
                 )
             }
 
@@ -198,6 +216,7 @@ class ElementMapper
                     binaries = binaries,
                     path = path,
                     kind = GroupKind.Stanza,
+                    ids = ids,
                 )
             }
 
@@ -207,6 +226,7 @@ class ElementMapper
                     binaries = binaries,
                     path = path,
                     kind = GroupKind.Epigraph,
+                    ids = ids,
                 )
             }
 
@@ -216,6 +236,7 @@ class ElementMapper
                     binaries = binaries,
                     path = path,
                     kind = GroupKind.Other(tag),
+                    ids = ids,
                 )
             }
         }
@@ -225,6 +246,7 @@ class ElementMapper
         element: Element,
         binaries: Map<String, ByteArray>,
         path: String,
+        ids: NodeIds,
     ): BookNode.Section {
 
         val titleElement = element.children()
@@ -241,14 +263,15 @@ class ElementMapper
         }
 
         val children = mapNodes(
-            nodes = element.childNodes()
-                .filterNot { it === titleElement },
+            nodes = element.childNodes(),
             binaries = binaries,
             parentPath = path,
+            ids = ids,
+            excluded = titleElement,
         )
 
         return BookNode.Section(
-            id = elementId(element, path),
+            id = ids.element(element, path),
             title = title,
             children = children,
         )
@@ -259,18 +282,20 @@ class ElementMapper
         binaries: Map<String, ByteArray>,
         path: String,
         kind: GroupKind,
+        ids: NodeIds,
     ): BookNode? {
         val children = mapNodes(
             nodes = element.childNodes(),
             binaries = binaries,
             parentPath = path,
+            ids = ids,
         )
 
         return if (kind is GroupKind.Other && children.size < 2) {
             children.firstOrNull()
         } else {
             BookNode.Group(
-                id = elementId(element, path),
+                id = ids.element(element, path),
                 kind = kind,
                 children = children,
             )
@@ -498,14 +523,25 @@ class ElementMapper
             .takeIf { it.isNotEmpty() }
     }
 
-    private fun elementId(
-        element: Element,
-        path: String,
-    ): String {
+    /**
+     * IDs are scoped to a source resource, never to an EPUB spine index.
+     * Explicit source anchors survive layout changes; generated IDs remain
+     * stable when the source structure is unchanged.
+     */
+    private class NodeIds(
+        private val resource: String,
+        private val duplicatedAnchors: Set<String>,
+    ) {
+        fun element(node: Element, path: String): String {
+            val anchor = node.attr("id").ifBlank { node.attr("xml:id") }.trim()
+            return when {
+                anchor.isEmpty() -> "$resource@${path}"
+                anchor in duplicatedAnchors -> "$resource#$anchor@${path}"
+                else -> "$resource#$anchor"
+            }
+        }
 
-        return element.attr("id")
-            .ifBlank { element.attr("xml:id") }
-            .ifBlank { "node:$path" }
+        fun inlineParagraph(path: String, index: Int) = "$resource@$path/text-$index"
     }
 
     private fun isBlockElement(

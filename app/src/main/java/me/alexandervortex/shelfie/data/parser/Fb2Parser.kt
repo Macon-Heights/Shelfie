@@ -53,6 +53,7 @@ class Fb2Parser
         val document = elementMapper.map(
             root = body,
             binaries = binaries,
+            resourceId = "fb2:main",
         )
 
         ParsedBookModel(

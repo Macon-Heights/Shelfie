@@ -106,6 +106,7 @@ class EpubParser
                 val document = elementMapper.map(
                     root = body,
                     binaries = binaries,
+                    resourceId = "epub:$fullPath",
                 )
 
                 document.toSpineSection(
