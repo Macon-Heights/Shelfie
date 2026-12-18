@@ -39,7 +39,7 @@ class ChapterEntriesTest : FunSpec({
 
     test("styled heading parts form a readable title and levels stay in range") {
         chapterEntries(listOf(
-            heading(0, "A  ", " chapter\\n", " title "),
+            heading(0, "A  ", " chapter\n", " title "),
             heading(8, "Appendix"),
         )) shouldBe listOf(
             ChapterEntry(0, "A chapter title", 1),
