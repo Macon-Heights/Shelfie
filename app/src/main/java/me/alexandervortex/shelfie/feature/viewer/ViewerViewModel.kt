@@ -72,6 +72,9 @@ class ViewerViewModel
             serviceRef = WeakReference(newService)
             isBound = true
 
+            // Parsing and binding may finish in either order.
+            _state.value.book?.takeIf { it.id.isNotBlank() }?.let(newService::loadBook)
+
             serviceJob?.cancel() // todo: check later // MB WE NEED IS_ACTIVE
             serviceJob = viewModelScope.launch {
                 newService.state.collect { newServiceState ->
@@ -131,7 +134,7 @@ class ViewerViewModel
                 _state.update {
                     it.copy(book = uiModel)
                 }
-                service?.loadBook(_state.value.book)
+                uiModel?.let { service?.loadBook(it) }
             } catch (e: Exception) {
                 if (e is kotlinx.coroutines.CancellationException) throw e
                 _state.update {
