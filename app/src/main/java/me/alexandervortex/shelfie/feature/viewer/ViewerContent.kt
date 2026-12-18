@@ -8,20 +8,15 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Text
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.sp
-import me.alexandervortex.shelfie.BuildConfig
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -30,23 +25,26 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.hilt.navigation.compose.hiltViewModel
-import me.alexandervortex.shelfie.feature.settings.LocalAppSettings
-import me.alexandervortex.shelfie.feature.settings.SettingsScreen
-import me.alexandervortex.shelfie.feature.settings.SettingsViewModel
-import me.alexandervortex.shelfie.feature.viewer.preview.ViewerPreviewData.getBookDocument
-import me.alexandervortex.shelfie.feature.viewer.mvi.ViewerIntent
-import me.alexandervortex.shelfie.feature.viewer.mvi.ViewerState
+import me.alexandervortex.shelfie.BuildConfig
+import me.alexandervortex.shelfie.core.ui.ext.getColors
+import me.alexandervortex.shelfie.core.ui.preview.CombinedPreviews
 import me.alexandervortex.shelfie.domain.model.ParsedBookModel
 import me.alexandervortex.shelfie.domain.model.ProgressBookModel
 import me.alexandervortex.shelfie.domain.model.ProgressModel
+import me.alexandervortex.shelfie.feature.settings.LocalAppSettings
+import me.alexandervortex.shelfie.feature.settings.SettingsScreen
+import me.alexandervortex.shelfie.feature.settings.SettingsViewModel
 import me.alexandervortex.shelfie.feature.viewer.component.ComponentUI
 import me.alexandervortex.shelfie.feature.viewer.component.PlayerUI
 import me.alexandervortex.shelfie.feature.viewer.component.SectionsUI
 import me.alexandervortex.shelfie.feature.viewer.model.UI
-import me.alexandervortex.shelfie.core.ui.preview.CombinedPreviews
+import me.alexandervortex.shelfie.feature.viewer.mvi.ViewerIntent
+import me.alexandervortex.shelfie.feature.viewer.mvi.ViewerState
+import me.alexandervortex.shelfie.feature.viewer.preview.ViewerPreviewData.getBookDocument
 import me.alexandervortex.shelfie.feature.viewer.preview.getTitleInfo
 
 @Composable
@@ -109,9 +107,6 @@ fun ViewerContent(
             index = readingPosition?.index ?: 0,
             elements = book?.elements?.size ?: 0,
             settingsAction = { onSettingsClick.invoke() },
-
-//            onBookOpen = { nav.navigate(MediaViewerRoute(it.data.id).route) },
-
             playPauseAction = { onIntent(ViewerIntent.TogglePlayPause(readingPosition?.index ?: 0)) },
             timerAction = { onIntent(ViewerIntent.ToggleTimer) },
             speedAction = { onIntent(ViewerIntent.ToggleSpeed) },
@@ -126,17 +121,7 @@ fun ViewerContent(
                     .fillMaxHeight(READING_LINE_FRACTION),
                 verticalArrangement = Arrangement.Bottom,
             ) {
-                Text(
-                    text = "Reading line: item " +
-                        (readingPosition?.index?.toString() ?: "-") + ", " +
-                        (readingPosition?.offsetPx?.toString() ?: "-") + " px",
-                    modifier = Modifier
-                        .background(Color.Magenta.copy(alpha = 0.85f))
-                        .padding(horizontal = 6.dp, vertical = 2.dp),
-                    color = Color.White,
-                    fontSize = 11.sp,
-                )
-                Spacer(Modifier.fillMaxWidth().height(1.dp).background(Color.Magenta))
+                Spacer(Modifier.fillMaxWidth().height(1.dp).background(getColors().onBackground))
             }
         }
     }
