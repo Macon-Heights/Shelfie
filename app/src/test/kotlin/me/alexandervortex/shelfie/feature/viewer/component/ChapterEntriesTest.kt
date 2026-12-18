@@ -8,45 +8,53 @@ import me.alexandervortex.shelfie.feature.viewer.model.UI
 class ChapterEntriesTest : FunSpec({
 
     test("chapter indexes match the reader's full element list") {
-        val content = listOf(
-            UI.EmptyLine,
-            heading(1, "Chapter One"),
+        val elements = listOf(
+            UI.EmptyLine(),
+            heading("chapter-1", 1, "Chapter One"),
             UI.ComplexText(listOf(StyledText(emptySet(), "A paragraph"))),
-            UI.EmptyLine,
-            heading(2, "Chapter Two"),
+            UI.EmptyLine(),
+            heading("chapter-2", 2, "Chapter Two"),
         )
 
-        chapterEntries(content) shouldBe listOf(
-            ChapterEntry(1, "Chapter One", 1),
-            ChapterEntry(4, "Chapter Two", 2),
+        chapterEntries(elements) shouldBe listOf(
+            ChapterEntry(1, "chapter-1", "Chapter One", 1),
+            ChapterEntry(4, "chapter-2", "Chapter Two", 2),
         )
     }
 
-    test("duplicate chapter titles keep distinct destinations") {
-        val entries = chapterEntries(listOf(heading(1, "Introduction"), heading(1, "Introduction")))
+    test("duplicate titles resolve to distinct source IDs") {
+        val entries = chapterEntries(listOf(
+            heading("id-a", 1, "Introduction"),
+            heading("id-b", 1, "Introduction"),
+        ))
 
+        entries.map { it.nodeId } shouldBe listOf("id-a", "id-b")
         entries.map { it.elementIndex } shouldBe listOf(0, 1)
-        entries.map { it.title } shouldBe listOf("Introduction", "Introduction")
     }
 
-    test("empty or punctuation-only headings are not clickable") {
+    test("empty and punctuation-only headings are ignored") {
         chapterEntries(listOf(
-            heading(1, ""),
-            heading(1, "  ...  "),
-            heading(1, "42"),
-        )) shouldBe listOf(ChapterEntry(2, "42", 1))
+            heading("empty", 1, ""),
+            heading("punctuation", 1, "  ...  "),
+            heading("number", 1, "42"),
+        )) shouldBe listOf(ChapterEntry(2, "number", "42", 1))
     }
 
     test("styled heading parts form a readable title and levels stay in range") {
         chapterEntries(listOf(
-            heading(0, "A  ", " chapter\n", " title "),
-            heading(8, "Appendix"),
+            heading("heading", 0, "A  ", " chapter\n", " title "),
+            heading("appendix", 8, "Appendix"),
         )) shouldBe listOf(
-            ChapterEntry(0, "A chapter title", 1),
-            ChapterEntry(1, "Appendix", 6),
+            ChapterEntry(0, "heading", "A chapter title", 1),
+            ChapterEntry(1, "appendix", "Appendix", 6),
         )
+    }
+
+    test("preview headings without source IDs are not navigation targets") {
+        val preview = UI.Heading(1, UI.ComplexText(listOf(StyledText(emptySet(), "Loading"))))
+        chapterEntries(listOf(preview)) shouldBe emptyList()
     }
 })
 
-private fun heading(level: Int, vararg pieces: String) =
-    UI.Heading(level, UI.ComplexText(pieces.map { StyledText(emptySet(), it) }))
+private fun heading(nodeId: String, level: Int, vararg parts: String) =
+    UI.Heading(level, UI.ComplexText(parts.map { StyledText(emptySet(), it) }), nodeId)

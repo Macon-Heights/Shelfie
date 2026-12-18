@@ -43,6 +43,7 @@ private val MAX_DIALOG_HEIGHT = 600.dp
 
 internal data class ChapterEntry(
     val elementIndex: Int,
+    val nodeId: String,
     val title: String,
     val level: Int,
 )
@@ -51,11 +52,12 @@ internal data class ChapterEntry(
 internal fun chapterEntries(elements: List<UI>): List<ChapterEntry> =
     elements.mapIndexedNotNull { index, element ->
         val heading = element as? UI.Heading ?: return@mapIndexedNotNull null
+        val nodeId = heading.nodeId ?: return@mapIndexedNotNull null
         val title = heading.content.parts.joinToString("") { it.text }
             .replace(Regex("\\s+"), " ")
             .trim()
         title.takeIf { it.any(Char::isLetterOrDigit) }?.let {
-            ChapterEntry(index, it, heading.level.coerceIn(1, 6))
+            ChapterEntry(index, nodeId, it, heading.level.coerceIn(1, 6))
         }
     }
 
@@ -64,7 +66,7 @@ fun SectionsUI(
     items: List<UI>,
     currentElementIndex: Int,
     isPlaybackActive: Boolean,
-    onChapterClick: (Int) -> Unit,
+    onChapterClick: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
     val chapters = remember(items) { chapterEntries(items) }
@@ -121,7 +123,7 @@ fun SectionsUI(
                     contentPadding = PaddingValues(horizontal = AppSpacing.sm, vertical = AppSpacing.sm),
                     verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
                 ) {
-                    itemsIndexed(chapters, key = { _, chapter -> chapter.elementIndex }) { number, chapter ->
+                    itemsIndexed(chapters, key = { _, chapter -> chapter.nodeId }) { number, chapter ->
                         val isCurrent = chapter.elementIndex == currentChapter
                         val background = if (isCurrent) colors.primaryContainer else Color.Transparent
                         val foreground = if (isCurrent) colors.onPrimaryContainer else colors.onSurface
@@ -135,7 +137,7 @@ fun SectionsUI(
                                 .clickable(
                                     enabled = !isPlaybackActive,
                                     role = Role.Button,
-                                    onClick = { onChapterClick(chapter.elementIndex) },
+                                    onClick = { onChapterClick(chapter.nodeId) },
                                 )
                                 .padding(horizontal = AppSpacing.md, vertical = AppSpacing.sm),
                             verticalAlignment = Alignment.CenterVertically,

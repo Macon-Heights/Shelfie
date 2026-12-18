@@ -19,6 +19,7 @@ import me.alexandervortex.shelfie.domain.model.ParsedBookModel
 import me.alexandervortex.shelfie.domain.model.ProgressBookModel
 import me.alexandervortex.shelfie.domain.model.ProgressModel
 import me.alexandervortex.shelfie.feature.viewer.model.BookUIModel
+import me.alexandervortex.shelfie.feature.viewer.model.UI
 import me.alexandervortex.shelfie.feature.viewer.preview.getTitleInfo
 
 class ViewerUIFactoryTest : BehaviorSpec({
@@ -35,7 +36,7 @@ class ViewerUIFactoryTest : BehaviorSpec({
     ) { ui: BookUIModel?, model: ProgressBookModel, name: String ->
 
         transformerTest(ui, name) {
-            factory.getBookUIModel(model)
+            factory.getBookUIModel(model)?.withoutNodeIds()
         }
     }
 })
@@ -48,4 +49,17 @@ private fun BookDocument.toProgressBookModel() = ProgressBookModel(
         titleInfo = getTitleInfo(),
         document = this
     )
+)
+
+/** Original fixture comparisons cover rendering; node IDs are tested separately. */
+private fun BookUIModel.withoutNodeIds() = copy(
+    elements = elements.map { item ->
+        when (item) {
+            is UI.ComplexText -> item.copy(nodeId = null)
+            is UI.Heading -> item.copy(nodeId = null)
+            is UI.Image -> item.copy(nodeId = null)
+            is UI.EmptyLine -> item.copy(nodeId = null)
+            UI.Skeleton -> item
+        }
+    },
 )

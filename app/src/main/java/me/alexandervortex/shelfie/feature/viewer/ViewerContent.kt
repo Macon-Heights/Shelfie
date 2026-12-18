@@ -80,7 +80,7 @@ fun ViewerContent(
             itemsIndexed(
                 sections,
                 key = { index, item ->
-                    index
+                    item.nodeId ?: "temporary:$index"
                 }
             ) { index, section ->
                 AnimatedContent(
@@ -145,7 +145,9 @@ fun ViewerContent(
                 currentElementIndex = readingPosition?.index ?: book?.readingPosition?.index ?: 0,
                 isPlaybackActive = state.serviceState.isPlaying,
                 onDismiss = dismissSections,
-                onChapterClick = { index ->
+                onChapterClick = chapterClick@{ nodeId ->
+                    val index = book?.elements?.indexOfFirst { it.nodeId == nodeId } ?: -1
+                    if (index < 0) return@chapterClick
                     scope.launch {
                         listState.scrollToReadingPosition(ReadingPosition(index))
                         book?.takeIf { it.id.isNotBlank() }?.let {

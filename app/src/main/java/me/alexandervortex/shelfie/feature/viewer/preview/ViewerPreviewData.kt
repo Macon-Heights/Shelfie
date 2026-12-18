@@ -119,7 +119,7 @@ private fun getElements(): List<UI> {
                 )
             )
         ),
-        UI.EmptyLine,
+        UI.EmptyLine(),
         UI.ComplexText(
             parts = listOf(
                 StyledText(
