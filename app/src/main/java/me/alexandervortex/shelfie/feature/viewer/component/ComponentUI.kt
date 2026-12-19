@@ -22,6 +22,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.LinkInteractionListener
+import androidx.compose.ui.text.withLink
+import me.alexandervortex.shelfie.domain.model.TextStyleUIModel
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
@@ -44,6 +48,7 @@ fun ComponentUI(
     element: UI,
     isCurrentElement: Boolean,
     partIndex: Int,
+    onLinkClick: (String) -> Unit = {},
 ) {
     val animatedColor by rememberInfiniteTransition(label = "skeleton").animateColor(
         initialValue = getColors().surfaceVariant,
@@ -64,13 +69,13 @@ fun ComponentUI(
                 size = (fontSize * level).toInt(),
                 modifier = modifier
                     .fillMaxWidth(),
-                text = getStyledText(element.content, isCurrentElement, partIndex)
+                text = getStyledText(element.content, isCurrentElement, partIndex, onLinkClick)
             )
         }
 
         is UI.ComplexText -> {
             Text(
-                text = getStyledText(element, isCurrentElement, partIndex),
+                text = getStyledText(element, isCurrentElement, partIndex, onLinkClick),
                 fontSize = fontSize.sp,
                 lineHeight = (fontSize * (1 + lineHeight)).sp,
                 modifier = modifier.padding(bottom = 32.dp)
@@ -126,7 +131,8 @@ fun ComponentUI(
 fun getStyledText(
     element: UI.ComplexText,
     isCurrentElement: Boolean,
-    partIndex: Int
+    partIndex: Int,
+    onLinkClick: (String) -> Unit = {},
 ): AnnotatedString {
     val linkColor = getColors().primary
     val onBackground = getColors().onBackground
@@ -140,7 +146,8 @@ fun getStyledText(
         linkColor,
         onBackground,
         onPrimaryContainer,
-        primaryContainer
+        primaryContainer,
+        onLinkClick,
     ) {
         buildAnnotatedString {
             element.parts.forEachIndexed { wordIndex, word ->
@@ -159,7 +166,18 @@ fun getStyledText(
                     )
                 )
 
-                withStyle(span) { append(word.text) }
+                val href = word.styles.filterIsInstance<TextStyleUIModel.Link>()
+                    .firstOrNull()?.href
+                if (href != null) {
+                    withLink(LinkAnnotation.Clickable(
+                        tag = href,
+                        linkInteractionListener = LinkInteractionListener { onLinkClick(href) },
+                    )) {
+                        withStyle(span) { append(word.text) }
+                    }
+                } else {
+                    withStyle(span) { append(word.text) }
+                }
             }
         }
     }

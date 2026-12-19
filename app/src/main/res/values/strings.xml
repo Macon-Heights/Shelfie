@@ -31,4 +31,6 @@
     <string name="chapters_empty">No chapters found in this book.</string>
     <string name="chapters_hint">Choose a chapter to continue reading.</string>
     <string name="chapters_pause_playback">Pause narration to jump to a chapter.</string>
+    <string name="footnote_title">Footnote</string>
+    <string name="footnote_close">Close</string>
 </resources>

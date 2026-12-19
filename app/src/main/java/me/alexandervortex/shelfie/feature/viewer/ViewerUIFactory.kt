@@ -23,6 +23,7 @@ class ViewerUIFactory
                 localPath = model.localPath,
                 titleInfo = model.book.titleInfo,
                 elements = elements,
+                footnotes = model.book.document.footnotes,
                 readingPosition = model.progress.position.within(
                     elements.size
                 )
