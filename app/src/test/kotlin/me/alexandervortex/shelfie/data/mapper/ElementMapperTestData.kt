@@ -5,6 +5,7 @@ import me.alexandervortex.shelfie.domain.model.BookNode
 import me.alexandervortex.shelfie.domain.model.GroupKind
 import me.alexandervortex.shelfie.domain.model.InlineNode
 import me.alexandervortex.shelfie.domain.model.RichText
+import me.alexandervortex.shelfie.domain.model.SourceAnchor
 import me.alexandervortex.shelfie.domain.model.TextStyleUIModel
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Element
@@ -37,11 +38,10 @@ object ElementMapperTestData {
     fun paragraphComplexEpubModel() = BookDocument(
         children = listOf(
             BookNode.Group(
-                id = "id1", kind = GroupKind.Other(sourceTag = "span"),
+                anchor = SourceAnchor("document", "id1"), kind = GroupKind.Other(sourceTag = "span"),
                 children = listOf(
                     BookNode.Heading(
                         level = 1,
-                        id = "node:root/0/1/1/1",
                         content = RichText(
                             parts = listOf(
                                 InlineNode.Text(
@@ -54,7 +54,6 @@ object ElementMapperTestData {
                     ),
                     BookNode.Heading(
                         level = 2,
-                        id = "node:root/0/1/1/3",
                         content = RichText(
                             parts = listOf(
                                 InlineNode.Text(
@@ -66,7 +65,7 @@ object ElementMapperTestData {
                         )
                     ),
                     BookNode.Paragraph(
-                        id = "node:root/0/1/1/5", content = RichText(
+                        content = RichText(
                             parts = listOf(
                                 InlineNode.Text(
                                     text = "Это тот старикан, который раньше каждый год приезжал на ярмарку в В.",
@@ -112,12 +111,11 @@ object ElementMapperTestData {
     fun paragraphComplexModel() = BookDocument(
         children = listOf(
             BookNode.Group(
-                id = "id1",
+                anchor = SourceAnchor("document", "id1"),
                 kind = GroupKind.Other(sourceTag = "span"),
                 children = listOf(
                     BookNode.Heading(
                         level = 1,
-                        id = "node:root/0/1/1/0",
                         content = RichText(
                             parts = listOf(
                                 InlineNode.Text(
@@ -129,7 +127,6 @@ object ElementMapperTestData {
                         )
                     ),
                     BookNode.Paragraph(
-                        id = "node:root/0/1/1/1",
                         content = RichText(
                             parts = listOf(
                                 InlineNode.Text(
@@ -141,7 +138,6 @@ object ElementMapperTestData {
                         )
                     ),
                     BookNode.Paragraph(
-                        id = "node:root/0/1/1/2",
                         content = RichText(
                             parts = listOf(
                                 InlineNode.Text(
@@ -153,7 +149,6 @@ object ElementMapperTestData {
                         )
                     ),
                     BookNode.Paragraph(
-                        id = "node:root/0/1/1/3",
                         content = RichText(
                             parts = listOf(
                                 InlineNode.Text(
@@ -165,7 +160,6 @@ object ElementMapperTestData {
                         )
                     ),
                     BookNode.Paragraph(
-                        id = "node:root/0/1/1/4",
                         content = RichText(
                             parts = listOf(
                                 InlineNode.Text(
@@ -177,7 +171,6 @@ object ElementMapperTestData {
                         )
                     ),
                     BookNode.Paragraph(
-                        id = "node:root/0/1/1/5",
                         content = RichText(
                             parts = listOf(
                                 InlineNode.Text(
@@ -189,7 +182,6 @@ object ElementMapperTestData {
                         )
                     ),
                     BookNode.Paragraph(
-                        id = "node:root/0/1/1/6",
                         content = RichText(
                             parts = listOf(
                                 InlineNode.Text(
@@ -201,7 +193,6 @@ object ElementMapperTestData {
                         )
                     ),
                     BookNode.Paragraph(
-                        id = "node:root/0/1/1/7",
                         content = RichText(
                             parts = listOf(
                                 InlineNode.Text(
@@ -213,7 +204,6 @@ object ElementMapperTestData {
                         )
                     ),
                     BookNode.Paragraph(
-                        id = "node:root/0/1/1/8",
                         content = RichText(
                             parts = listOf(
                                 InlineNode.Text(
@@ -225,7 +215,6 @@ object ElementMapperTestData {
                         )
                     ),
                     BookNode.Paragraph(
-                        id = "node:root/0/1/1/9",
                         content = RichText(
                             parts = listOf(
                                 InlineNode.Text(
@@ -237,7 +226,6 @@ object ElementMapperTestData {
                         )
                     ),
                     BookNode.Paragraph(
-                        id = "node:root/0/1/1/10",
                         content = RichText(
                             parts = listOf(
                                 InlineNode.Text(
@@ -249,7 +237,6 @@ object ElementMapperTestData {
                         )
                     ),
                     BookNode.Paragraph(
-                        id = "node:root/0/1/1/11",
                         content = RichText(
                             parts = listOf(
                                 InlineNode.Text(
@@ -261,7 +248,6 @@ object ElementMapperTestData {
                         )
                     ),
                     BookNode.Paragraph(
-                        id = "node:root/0/1/1/12",
                         content = RichText(
                             parts = listOf(
                                 InlineNode.Text(
@@ -273,7 +259,6 @@ object ElementMapperTestData {
                         )
                     ),
                     BookNode.Paragraph(
-                        id = "node:root/0/1/1/13",
                         content = RichText(
                             parts = listOf(
                                 InlineNode.Text(
@@ -285,7 +270,6 @@ object ElementMapperTestData {
                         )
                     ),
                     BookNode.Paragraph(
-                        id = "node:root/0/1/1/14",
                         content = RichText(
                             parts = listOf(
                                 InlineNode.Text(
@@ -297,7 +281,6 @@ object ElementMapperTestData {
                         )
                     ),
                     BookNode.Paragraph(
-                        id = "node:root/0/1/1/15",
                         content = RichText(
                             parts = listOf(
                                 InlineNode.Text(
@@ -309,7 +292,6 @@ object ElementMapperTestData {
                         )
                     ),
                     BookNode.Paragraph(
-                        id = "node:root/0/1/1/16",
                         content = RichText(
                             parts = listOf(
                                 InlineNode.Text(
@@ -343,7 +325,6 @@ object ElementMapperTestData {
         return BookDocument(
             children = listOf(
                 BookNode.Paragraph(
-                    id = "node:root/0/1/1",
                     content = RichText(
                         parts = listOf(
                             InlineNode.Text(

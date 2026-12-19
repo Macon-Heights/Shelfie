@@ -9,6 +9,7 @@ import me.alexandervortex.shelfie.domain.model.ByteImageModel
 import me.alexandervortex.shelfie.domain.model.GroupKind
 import me.alexandervortex.shelfie.domain.model.InlineNode
 import me.alexandervortex.shelfie.domain.model.RichText
+import me.alexandervortex.shelfie.domain.model.SourceAnchor
 import me.alexandervortex.shelfie.domain.model.TextStyleUIModel
 import org.jsoup.nodes.Element
 import org.jsoup.nodes.Node
@@ -21,6 +22,7 @@ class ElementMapper
     suspend fun map(
         root: Element?,
         binaries: Map<String, ByteArray>,
+        resourcePath: String = "document",
     ): BookDocument = withContext(Dispatchers.Default) {
         if (root == null) {
             return@withContext BookDocument(emptyList())
@@ -30,7 +32,7 @@ class ElementMapper
             children = mapNodes(
                 nodes = root.childNodes(),
                 binaries = binaries,
-                parentPath = "root",
+                resourcePath = resourcePath,
             )
         )
     }
@@ -38,7 +40,7 @@ class ElementMapper
     private suspend fun mapNodes(
         nodes: List<Node>,
         binaries: Map<String, ByteArray>,
-        parentPath: String,
+        resourcePath: String,
     ): List<BookNode> {
 
         val result = mutableListOf<BookNode>()
@@ -51,7 +53,7 @@ class ElementMapper
 
             if (content != null && content.plainText.isNotBlank()) {
                 result += BookNode.Paragraph(
-                    id = "$parentPath/text-${result.size}",
+                    anchor = null,
                     content = content,
                 )
             }
@@ -59,10 +61,8 @@ class ElementMapper
             pendingInline.clear()
         }
 
-        nodes.forEachIndexed { index, node ->
+        nodes.forEach { node ->
             yield()
-
-            val path = "$parentPath/$index"
 
             when (node) {
 
@@ -81,7 +81,7 @@ class ElementMapper
                         mapBlock(
                             element = node,
                             binaries = binaries,
-                            path = path,
+                            resourcePath = resourcePath,
                         )?.let(result::add)
                     } else {
                         pendingInline += mapInlineElement(
@@ -103,12 +103,12 @@ class ElementMapper
     private suspend fun mapBlock(
         element: Element,
         binaries: Map<String, ByteArray>,
-        path: String,
+        resourcePath: String,
     ): BookNode? {
 
         val tag = element.tagName().lowercase()
         val classes = element.classNames().map { it.lowercase() } // todo
-        val id = elementId(element, path)
+        val anchor = sourceAnchor(element, resourcePath)
 
         fun isType(type: String) = tag == type || classes.any { it.contains(type) } // todo
 
@@ -118,14 +118,14 @@ class ElementMapper
                 mapSection(
                     element = element,
                     binaries = binaries,
-                    path = path,
+                    resourcePath = resourcePath,
                 )
             }
 
             isType("subtitle") -> {
                 mapRichText(element, binaries)?.let {
                     BookNode.Heading(
-                        id = id,
+                        anchor = anchor,
                         level = 2,
                         content = it,
                     )
@@ -135,7 +135,7 @@ class ElementMapper
             isType("title") && !tag.startsWith("h") -> {
                 mapTitle(element, binaries)?.let {
                     BookNode.Heading(
-                        id = id,
+                        anchor = anchor,
                         level = 1,
                         content = it,
                     )
@@ -145,7 +145,7 @@ class ElementMapper
             tag.matches(Regex("h[1-6]")) -> {
                 mapRichText(element, binaries)?.let {
                     BookNode.Heading(
-                        id = id,
+                        anchor = anchor,
                         level = tag.substring(1).toInt(),
                         content = it,
                     )
@@ -155,7 +155,7 @@ class ElementMapper
             tag == "p" || classes.any { it == "p" || it == "paragraph" } -> {
                 mapRichText(element, binaries)?.let {
                     BookNode.Paragraph(
-                        id = id,
+                        anchor = anchor,
                         content = it
                     )
                 }
@@ -164,21 +164,21 @@ class ElementMapper
             tag == "image" || tag == "img" -> {
                 image(element, binaries)?.let {
                     BookNode.Image(
-                        id = id,
+                        anchor = anchor,
                         image = it,
                     )
                 }
             }
 
             tag == "empty-line" -> {
-                BookNode.EmptyLine(id)
+                BookNode.EmptyLine(anchor)
             }
 
             tag == "blockquote" || tag == "cite" -> {
                 mapGroup(
                     element = element,
                     binaries = binaries,
-                    path = path,
+                    resourcePath = resourcePath,
                     kind = GroupKind.Quote,
                 )
             }
@@ -187,7 +187,7 @@ class ElementMapper
                 mapGroup(
                     element = element,
                     binaries = binaries,
-                    path = path,
+                    resourcePath = resourcePath,
                     kind = GroupKind.Poem,
                 )
             }
@@ -196,7 +196,7 @@ class ElementMapper
                 mapGroup(
                     element = element,
                     binaries = binaries,
-                    path = path,
+                    resourcePath = resourcePath,
                     kind = GroupKind.Stanza,
                 )
             }
@@ -205,7 +205,7 @@ class ElementMapper
                 mapGroup(
                     element = element,
                     binaries = binaries,
-                    path = path,
+                    resourcePath = resourcePath,
                     kind = GroupKind.Epigraph,
                 )
             }
@@ -214,7 +214,7 @@ class ElementMapper
                 mapGroup(
                     element = element,
                     binaries = binaries,
-                    path = path,
+                    resourcePath = resourcePath,
                     kind = GroupKind.Other(tag),
                 )
             }
@@ -224,7 +224,7 @@ class ElementMapper
     private suspend fun mapSection(
         element: Element,
         binaries: Map<String, ByteArray>,
-        path: String,
+        resourcePath: String,
     ): BookNode.Section {
 
         val titleElement = element.children()
@@ -244,12 +244,13 @@ class ElementMapper
             nodes = element.childNodes()
                 .filterNot { it === titleElement },
             binaries = binaries,
-            parentPath = path,
+            resourcePath = resourcePath,
         )
 
         return BookNode.Section(
-            id = elementId(element, path),
+            anchor = sourceAnchor(element, resourcePath),
             title = title,
+            titleAnchor = titleElement?.let { sourceAnchor(it, resourcePath) },
             children = children,
         )
     }
@@ -257,20 +258,21 @@ class ElementMapper
     private suspend fun mapGroup(
         element: Element,
         binaries: Map<String, ByteArray>,
-        path: String,
+        resourcePath: String,
         kind: GroupKind,
     ): BookNode? {
         val children = mapNodes(
             nodes = element.childNodes(),
             binaries = binaries,
-            parentPath = path,
+            resourcePath = resourcePath,
         )
 
-        return if (kind is GroupKind.Other && children.size < 2) {
+        val anchor = sourceAnchor(element, resourcePath)
+        return if (kind is GroupKind.Other && children.size < 2 && anchor == null) {
             children.firstOrNull()
         } else {
             BookNode.Group(
-                id = elementId(element, path),
+                anchor = anchor,
                 kind = kind,
                 children = children,
             )
@@ -498,15 +500,11 @@ class ElementMapper
             .takeIf { it.isNotEmpty() }
     }
 
-    private fun elementId(
-        element: Element,
-        path: String,
-    ): String {
-
-        return element.attr("id")
+    private fun sourceAnchor(element: Element, resourcePath: String): SourceAnchor? =
+        element.attr("id")
             .ifBlank { element.attr("xml:id") }
-            .ifBlank { "node:$path" }
-    }
+            .takeIf(String::isNotBlank)
+            ?.let { SourceAnchor(resourcePath, it) }
 
     private fun isBlockElement(
         element: Element,

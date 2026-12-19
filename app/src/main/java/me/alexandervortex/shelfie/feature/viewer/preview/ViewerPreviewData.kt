@@ -8,6 +8,7 @@ import me.alexandervortex.shelfie.domain.model.ImageModel
 import me.alexandervortex.shelfie.domain.model.InlineNode
 import me.alexandervortex.shelfie.domain.model.PreviewBookModel
 import me.alexandervortex.shelfie.domain.model.RichText
+import me.alexandervortex.shelfie.domain.model.SourceAnchor
 import me.alexandervortex.shelfie.domain.model.ReadingPosition
 import me.alexandervortex.shelfie.feature.viewer.model.BookUIModel
 import me.alexandervortex.shelfie.feature.viewer.model.StyledText
@@ -40,10 +41,10 @@ object ViewerPreviewData {
     fun getBookDocument() = BookDocument(
         children = listOf(
             BookNode.Group(
-                id = "id1", kind = GroupKind.Other(sourceTag = "span"),
+                anchor = SourceAnchor("document", "id1"), kind = GroupKind.Other(sourceTag = "span"),
                 children = listOf(
                     BookNode.Paragraph(
-                        id = "node:root/0/1/1/5", content = RichText(
+                        content = RichText(
                             parts = listOf(
                                 InlineNode.Text(
                                     text = "Это тот старикан, который раньше каждый год приезжал на ярмарку в В.",

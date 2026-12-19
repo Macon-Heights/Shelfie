@@ -106,11 +106,10 @@ class EpubParser
                 val document = elementMapper.map(
                     root = body,
                     binaries = binaries,
+                    resourcePath = fullPath,
                 )
 
-                document.toSpineSection(
-                    id = item.id
-                )
+                document.toSpineSection()
             }
         }.awaitAll().filterNotNull()
 
