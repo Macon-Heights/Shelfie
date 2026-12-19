@@ -22,6 +22,14 @@ class ChapterEntriesTest : FunSpec({
         )
     }
 
+    test("source node ids are used as chapter destinations") {
+        val titles = listOf(
+            UI.Heading(1, UI.ComplexText(listOf(StyledText(emptySet(), "Intro"))), "fb2#intro"),
+            UI.Heading(1, UI.ComplexText(listOf(StyledText(emptySet(), "Intro"))), "fb2#intro-2"),
+        )
+        chapterEntries(titles).map { it.nodeId } shouldBe listOf("fb2#intro", "fb2#intro-2")
+    }
+
     test("duplicate chapter titles keep distinct destinations") {
         val entries = chapterEntries(listOf(heading(1, "Introduction"), heading(1, "Introduction")))
 

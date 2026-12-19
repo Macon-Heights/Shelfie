@@ -12,6 +12,7 @@ sealed interface UI {
 
     data class ComplexText(
         val parts: List<StyledText>,
+        val id: String? = null,
     ) : UI
 
     data object Skeleton : UI
@@ -19,5 +20,6 @@ sealed interface UI {
     data class Heading(
         val level: Int,
         val content: ComplexText,
+        val id: String? = null,
     ) : UI
 }

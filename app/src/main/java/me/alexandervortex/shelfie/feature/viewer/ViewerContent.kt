@@ -180,7 +180,11 @@ fun ViewerContent(
                 currentElementIndex = readingPosition?.index ?: book?.readingPosition?.index ?: 0,
                 isPlaybackActive = state.serviceState.isPlaying,
                 onDismiss = dismissSections,
-                onChapterClick = { index ->
+                onChapterClick = selectChapter@{ nodeId ->
+                    val index = book?.elements?.indexOfFirst {
+                        it is UI.Heading && it.id == nodeId
+                    } ?: -1
+                    if (index < 0) return@selectChapter
                     scope.launch {
                         listState.scrollToReadingPosition(ReadingPosition(index))
                         book?.takeIf { it.id.isNotBlank() }?.let {

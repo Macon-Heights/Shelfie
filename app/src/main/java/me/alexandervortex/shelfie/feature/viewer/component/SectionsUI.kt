@@ -45,6 +45,7 @@ internal data class ChapterEntry(
     val elementIndex: Int,
     val title: String,
     val level: Int,
+    val nodeId: String? = null,
 )
 
 /** Keep the original element indexes: LazyColumn uses these exact positions. */
@@ -55,7 +56,7 @@ internal fun chapterEntries(elements: List<UI>): List<ChapterEntry> =
             .replace(Regex("\\s+"), " ")
             .trim()
         title.takeIf { it.any(Char::isLetterOrDigit) }?.let {
-            ChapterEntry(index, it, heading.level.coerceIn(1, 6))
+            ChapterEntry(index, it, heading.level.coerceIn(1, 6), heading.id)
         }
     }
 
@@ -64,7 +65,7 @@ fun SectionsUI(
     items: List<UI>,
     currentElementIndex: Int,
     isPlaybackActive: Boolean,
-    onChapterClick: (Int) -> Unit,
+    onChapterClick: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
     val chapters = remember(items) { chapterEntries(items) }
@@ -121,7 +122,7 @@ fun SectionsUI(
                     contentPadding = PaddingValues(horizontal = AppSpacing.sm, vertical = AppSpacing.sm),
                     verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
                 ) {
-                    itemsIndexed(chapters, key = { _, chapter -> chapter.elementIndex }) { number, chapter ->
+                    itemsIndexed(chapters, key = { _, chapter -> chapter.nodeId ?: chapter.elementIndex }) { number, chapter ->
                         val isCurrent = chapter.elementIndex == currentChapter
                         val background = if (isCurrent) colors.primaryContainer else Color.Transparent
                         val foreground = if (isCurrent) colors.onPrimaryContainer else colors.onSurface
@@ -133,9 +134,9 @@ fun SectionsUI(
                                 .background(background)
                                 .semantics { selected = isCurrent }
                                 .clickable(
-                                    enabled = !isPlaybackActive,
+                                    enabled = !isPlaybackActive && chapter.nodeId != null,
                                     role = Role.Button,
-                                    onClick = { onChapterClick(chapter.elementIndex) },
+                                    onClick = { chapter.nodeId?.let(onChapterClick) },
                                 )
                                 .padding(horizontal = AppSpacing.md, vertical = AppSpacing.sm),
                             verticalAlignment = Alignment.CenterVertically,

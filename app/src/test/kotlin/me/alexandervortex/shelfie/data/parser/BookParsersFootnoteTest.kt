@@ -62,7 +62,7 @@ class BookParsersFootnoteTest : FunSpec({
             val parsed = ZipFile(file).use { EpubParser(ElementMapper()).parse(it) }
             parsed.document.footnotes["OPS/Notes/notes.xhtml#n1"] shouldBe "EPUB note text."
             val chapter = parsed.document.children.single() as BookNode.Section
-            chapter.id shouldBe "epub:chapter"
+            chapter.id shouldBe "OPS/Text/ch.xhtml#first"
             val paragraph = chapter.children.filterIsInstance<BookNode.Paragraph>().single()
             paragraph.content.parts.filterIsInstance<InlineNode.Text>()
                 .first { it.link != null }.link shouldBe "OPS/Notes/notes.xhtml#n1"

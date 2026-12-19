@@ -35,7 +35,7 @@ class ViewerUIFactory
     private fun mapBookNode(node: BookNode): List<UI> {
         return when (node) {
             is BookNode.Section -> mapSection(4, node)
-            is BookNode.Paragraph -> mapParagraph(node.content)
+            is BookNode.Paragraph -> mapParagraph(node)
             is BookNode.Heading -> mapHeading(node)
             is BookNode.Image -> listOf(UI.Image(node.image))
             is BookNode.Group -> node.children.flatMap { mapBookNode(it) }
@@ -43,10 +43,10 @@ class ViewerUIFactory
         }
     }
 
-    private fun mapParagraph(content: RichText): List<UI> {
+    private fun mapParagraph(paragraph: BookNode.Paragraph): List<UI> {
         return listOf(
             UI.ComplexText(
-                parts = content.parts.mapNotNull { node ->
+                parts = paragraph.content.parts.mapNotNull { node ->
                     when (node) {
                         is InlineNode.Text -> {
                             val marks = if (node.link != null) {
@@ -59,7 +59,8 @@ class ViewerUIFactory
 
                         InlineNode.LineBreak -> StyledText(emptySet(), "\n")
                     }
-                }
+                },
+                id = paragraph.id,
             )
         )
     }
@@ -74,7 +75,8 @@ class ViewerUIFactory
                             StyledText(it.marks, it.text)
                         }
                     }
-                )
+                ),
+                id = node.id,
             )
         )
     }
@@ -89,7 +91,8 @@ class ViewerUIFactory
                             StyledText(it.marks, it.text)
                         }
                     }
-                )
+                ),
+                id = node.id,
             )
         }
         val children = node.children.flatMap { mapBookNode(it) }
