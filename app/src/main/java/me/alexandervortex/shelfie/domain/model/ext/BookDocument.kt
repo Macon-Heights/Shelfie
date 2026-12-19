@@ -11,7 +11,7 @@ fun BookDocument.toSpineSection(
         .firstOrNull() as? BookNode.Heading
 
     return BookNode.Section(
-        id = "epub:$id",
+        id = firstHeading?.id ?: "epub:$id",
         title = firstHeading?.content,
         children = if (firstHeading != null) {
             children.drop(1)

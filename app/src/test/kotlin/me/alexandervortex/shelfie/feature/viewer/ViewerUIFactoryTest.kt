@@ -19,6 +19,7 @@ import me.alexandervortex.shelfie.domain.model.ParsedBookModel
 import me.alexandervortex.shelfie.domain.model.ProgressBookModel
 import me.alexandervortex.shelfie.domain.model.ProgressModel
 import me.alexandervortex.shelfie.feature.viewer.model.BookUIModel
+import me.alexandervortex.shelfie.feature.viewer.model.UI
 import me.alexandervortex.shelfie.feature.viewer.preview.getTitleInfo
 
 class ViewerUIFactoryTest : BehaviorSpec({
@@ -35,7 +36,7 @@ class ViewerUIFactoryTest : BehaviorSpec({
     ) { ui: BookUIModel?, model: ProgressBookModel, name: String ->
 
         transformerTest(ui, name) {
-            factory.getBookUIModel(model)
+            factory.getBookUIModel(model)?.withoutNodeIds()
         }
     }
 })
@@ -49,3 +50,12 @@ private fun BookDocument.toProgressBookModel() = ProgressBookModel(
         document = this
     )
 )
+
+/** Existing golden fixtures cover visual output, not the new navigation identities. */
+private fun BookUIModel.withoutNodeIds() = copy(elements = elements.map { element ->
+    when (element) {
+        is UI.Heading -> element.copy(id = null)
+        is UI.ComplexText -> element.copy(id = null)
+        else -> element
+    }
+})

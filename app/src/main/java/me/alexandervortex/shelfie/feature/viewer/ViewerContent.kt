@@ -17,21 +17,33 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.ui.window.Dialog
 import kotlinx.coroutines.launch
 import androidx.hilt.navigation.compose.hiltViewModel
 import me.alexandervortex.shelfie.BuildConfig
+import me.alexandervortex.shelfie.R
+import androidx.compose.ui.res.stringResource
 import me.alexandervortex.shelfie.core.ui.ext.getColors
 import me.alexandervortex.shelfie.core.ui.preview.CombinedPreviews
 import me.alexandervortex.shelfie.domain.model.ParsedBookModel
@@ -60,6 +72,7 @@ fun ViewerContent(
     val book = state.book
     val padding = LocalAppSettings.padding.current
     val scope = rememberCoroutineScope()
+    var openNote by remember(book?.id) { mutableStateOf<String?>(null) }
     val readingPosition = remember(listState) {
         derivedStateOf { listState.readingPosition() }
     }.value
@@ -99,7 +112,10 @@ fun ViewerContent(
                             .animateItem(placementSpec = tween()),
                         element = animated,
                         isCurrentElement = isCurrentElement,
-                        partIndex = state.serviceState.position.partIndex
+                        partIndex = state.serviceState.position.partIndex,
+                        onLinkClick = { href ->
+                            if (book?.footnotes?.containsKey(href) == true) openNote = href
+                        },
                     )
                 }
             }
@@ -130,6 +146,25 @@ fun ViewerContent(
         }
     }
 
+    openNote?.let { key ->
+        book?.footnotes?.get(key)?.let { note ->
+            AlertDialog(
+                onDismissRequest = { openNote = null },
+                title = { Text(stringResource(R.string.footnote_title)) },
+                text = {
+                    Column(Modifier.heightIn(max = 400.dp).verticalScroll(rememberScrollState())) {
+                        Text(note, fontSize = LocalAppSettings.fontSize.current.sp)
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = { openNote = null }) {
+                        Text(stringResource(R.string.footnote_close))
+                    }
+                },
+            )
+        }
+    }
+
     if (state.isSettingsVisible) {
         val viewModel = hiltViewModel<SettingsViewModel>()
         Dialog(onDismissRequest = { onIntent(ViewerIntent.ToggleSettings) }) {
@@ -145,7 +180,11 @@ fun ViewerContent(
                 currentElementIndex = readingPosition?.index ?: book?.readingPosition?.index ?: 0,
                 isPlaybackActive = state.serviceState.isPlaying,
                 onDismiss = dismissSections,
-                onChapterClick = { index ->
+                onChapterClick = selectChapter@{ nodeId ->
+                    val index = book?.elements?.indexOfFirst {
+                        it is UI.Heading && it.id == nodeId
+                    } ?: -1
+                    if (index < 0) return@selectChapter
                     scope.launch {
                         listState.scrollToReadingPosition(ReadingPosition(index))
                         book?.takeIf { it.id.isNotBlank() }?.let {

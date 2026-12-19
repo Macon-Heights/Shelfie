@@ -53,11 +53,16 @@ class Fb2Parser
         val document = elementMapper.map(
             root = body,
             binaries = binaries,
-        )
+        ).inResource("fb2")
+
+        // FB2 footnotes normally live in additional <body name="notes"> elements.
+        val footnotes = doc.select("FictionBook > body").drop(1)
+            .flatMap { it.noteAnchors("fb2").entries }
+            .associate { it.toPair() }
 
         ParsedBookModel(
             titleInfo = titleInfoModelDeferred.await(),
-            document = document,
+            document = document.copy(footnotes = footnotes),
         )
     }
 

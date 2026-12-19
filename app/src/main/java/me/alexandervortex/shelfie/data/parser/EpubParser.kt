@@ -3,6 +3,7 @@ package me.alexandervortex.shelfie.data.parser
 import me.alexandervortex.shelfie.domain.model.ext.toSpineSection
 import me.alexandervortex.shelfie.data.mapper.ElementMapper
 import me.alexandervortex.shelfie.domain.model.BookDocument
+import me.alexandervortex.shelfie.domain.model.BookNode
 import me.alexandervortex.shelfie.domain.model.ByteImageModel
 import me.alexandervortex.shelfie.domain.model.ParsedBookModel
 import me.alexandervortex.shelfie.domain.model.PreviewBookModel
@@ -19,6 +20,11 @@ import javax.inject.Inject
 private data class SpineItem(
     val id: String,
     val path: String,
+)
+
+private data class ParsedSpine(
+    val section: BookNode.Section,
+    val anchors: Map<String, String>,
 )
 
 class EpubParser
@@ -108,11 +114,32 @@ class EpubParser
                     binaries = binaries,
                 )
 
-                document.toSpineSection(
-                    id = item.id
+                ParsedSpine(
+                    section = document.inResource(fullPath).toSpineSection(item.id),
+                    anchors = body.noteAnchors(fullPath),
                 )
             }
         }.awaitAll().filterNotNull()
+
+        // Notes are often placed in XHTML resources that are not in the spine.
+        val spinePaths = spine.map { it.path }.toSet()
+        val externalNotes = manifest.values
+            .filter { it.endsWith(".xhtml", true) || it.endsWith(".html", true) || it.endsWith(".htm", true) }
+            .filterNot { it in spinePaths }
+            .map { path ->
+                async(Dispatchers.IO) {
+                    val fullPath = resolvePath(opfPath, path)
+                    val entry = zip.getEntry(fullPath) ?: return@async emptyMap<String, String>()
+                    val doc = zip.getInputStream(entry).use {
+                        Jsoup.parse(it, "UTF-8", "", Parser.xmlParser())
+                    }
+                    doc.selectFirst("body")?.noteAnchors(fullPath).orEmpty()
+                }
+            }.awaitAll()
+
+        val footnotes = (chapters.map { it.anchors } + externalNotes)
+            .flatMap { it.entries }
+            .associate { it.toPair() }
 
         ParsedBookModel(
             titleInfo = PreviewBookModel(
@@ -126,7 +153,8 @@ class EpubParser
                 gallery = emptyList(),
             ),
             document = BookDocument(
-                children = chapters
+                children = chapters.map { it.section },
+                footnotes = footnotes,
             ),
         )
     }
