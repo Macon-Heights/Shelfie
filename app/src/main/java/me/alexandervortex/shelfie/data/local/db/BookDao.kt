@@ -20,7 +20,7 @@ interface BookDao {
     @Query("SELECT * FROM $BOOK_TABLE WHERE id = :id LIMIT 1")
     suspend fun getPreviewById(id: String): BookEntity?
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun addBook(book: BookEntity)
 
     @Query("UPDATE $BOOK_TABLE SET scrollIndex = :index, scrollOffset = :offset, elements = :elements WHERE id = :id")

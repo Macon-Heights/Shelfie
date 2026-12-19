@@ -3,6 +3,8 @@ package me.alexandervortex.shelfie.data.repository
 import android.net.Uri
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import me.alexandervortex.shelfie.data.local.db.BookDao
 import me.alexandervortex.shelfie.data.mapper.BookEntityMapper
 import me.alexandervortex.shelfie.data.local.file.FileHelper
@@ -14,9 +16,11 @@ import me.alexandervortex.shelfie.domain.model.ProgressBookModel
 import me.alexandervortex.shelfie.domain.model.ProgressModel
 import me.alexandervortex.shelfie.domain.model.ReadingPosition
 import javax.inject.Inject
+import javax.inject.Singleton
 
 private val supportedBooks = setOf("fb2", "epub", "txt", "pdf")
 
+@Singleton
 class BookRepository
 @Inject constructor(
     private val dao: BookDao,
@@ -25,6 +29,8 @@ class BookRepository
     private val fileHelper: FileHelper,
     private val zipHelper: ZipHelper
 ) {
+
+    private val importMutex = Mutex()
 
     suspend fun previewBook(uri: Uri): PreviewBookModel? {
         return zipHelper.processUriContent(uri, supportedBooks) { stream, extension ->
@@ -45,26 +51,25 @@ class BookRepository
         fileHelper.deleteFiles(books.map { it.localPath })
     }
 
-    suspend fun addBook(uri: Uri) {
+    suspend fun addBook(uri: Uri) = importMutex.withLock {
         zipHelper.processUriContent(uri, supportedBooks) { stream, extension ->
-            val id = System.currentTimeMillis().toString()
-            val file = fileHelper.saveBookFile(
-                id = id,
-                extension = extension,
-                stream = stream,
-            )
+            val stored = fileHelper.saveBookFileHashed(extension, stream)
 
-            val model = file.inputStream().use { savedStream ->
-                parser.bookParser(savedStream, extension)
-            } ?: throw Exception("Book not supported")
+            // Importing the same bytes twice must not reset reading progress.
+            if (dao.getPreviewById(stored.id) != null) return@processUriContent
 
-            mapper.initFirstEntity(
-                id = id,
-                localPath = file.path,
-                model = model,
-            )
-        }?.let { entity ->
-            dao.addBook(entity)
+            try {
+                val parsed = stored.file.inputStream().use { savedStream ->
+                    parser.bookParser(savedStream, stored.file.extension)
+                } ?: error("Book not supported")
+
+                dao.addBook(
+                    mapper.initFirstEntity(stored.id, stored.file.path, parsed)
+                )
+            } catch (error: Exception) {
+                if (stored.isNew) stored.file.delete()
+                throw error
+            }
         }
     }
 
