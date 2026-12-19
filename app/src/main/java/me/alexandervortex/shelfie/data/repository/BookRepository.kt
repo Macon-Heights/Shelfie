@@ -1,6 +1,7 @@
 package me.alexandervortex.shelfie.data.repository
 
 import android.net.Uri
+import java.util.UUID
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import me.alexandervortex.shelfie.data.local.db.BookDao
@@ -8,6 +9,7 @@ import me.alexandervortex.shelfie.data.mapper.BookEntityMapper
 import me.alexandervortex.shelfie.data.local.file.FileHelper
 import me.alexandervortex.shelfie.data.parser.UniversalFileParser
 import me.alexandervortex.shelfie.data.local.file.ZipHelper
+import me.alexandervortex.shelfie.data.local.file.sha256
 import me.alexandervortex.shelfie.domain.model.CatalogueItemModel
 import me.alexandervortex.shelfie.domain.model.PreviewBookModel
 import me.alexandervortex.shelfie.domain.model.ProgressBookModel
@@ -47,24 +49,22 @@ class BookRepository
 
     suspend fun addBook(uri: Uri) {
         zipHelper.processUriContent(uri, supportedBooks) { stream, extension ->
-            val id = System.currentTimeMillis().toString()
-            val file = fileHelper.saveBookFile(
-                id = id,
-                extension = extension,
-                stream = stream,
-            )
+            val file = fileHelper.saveBookFile(UUID.randomUUID().toString(), extension, stream)
+            var imported = false
+            try {
+                val id = file.inputStream().use { it.sha256() }
+                if (dao.getPreviewById(id) == null) {
+                    val model = file.inputStream().use { parser.bookParser(it, extension) }
+                        ?: error("Book not supported")
 
-            val model = file.inputStream().use { savedStream ->
-                parser.bookParser(savedStream, extension)
-            } ?: throw Exception("Book not supported")
-
-            mapper.initFirstEntity(
-                id = id,
-                localPath = file.path,
-                model = model,
-            )
-        }?.let { entity ->
-            dao.addBook(entity)
+                    imported = dao.addBook(
+                        mapper.initFirstEntity(id, file.path, model)
+                    ) != -1L
+                }
+            } finally {
+                // A duplicate or failed import must not leave an orphaned file.
+                if (!imported) file.delete()
+            }
         }
     }
 
