@@ -9,4 +9,5 @@ data class CatalogueState(
     val books: List<CatalogueItemUIModel> = emptyList(),
     val error: String? = null,
     val pendingUpdate: AppUpdate? = null,
+    val isLoading: Boolean = false,
 )
