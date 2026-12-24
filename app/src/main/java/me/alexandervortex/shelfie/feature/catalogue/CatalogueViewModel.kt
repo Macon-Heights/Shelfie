@@ -27,7 +27,7 @@ class CatalogueViewModel
     private val updateManager: UpdateManager,
 ) : ViewModel() {
 
-    private val _state = MutableStateFlow(CatalogueState(books = getSkeletons()))
+    private val _state = MutableStateFlow(CatalogueState(isLoading = true))
     val state = _state.asStateFlow()
     private val _effect = MutableSharedFlow<CatalogueEffect>()
     val effect = _effect.asSharedFlow()
@@ -40,7 +40,7 @@ class CatalogueViewModel
                         val updatedBooks = dbBooks.map { dbBook ->
                             factory.getCatalogueItemUIModel(dbBook)
                         }
-                        current.copy(books = updatedBooks)
+                        current.copy(books = updatedBooks, isLoading = false)
                     }
                 }
             }
@@ -78,12 +78,6 @@ class CatalogueViewModel
     private fun togglePopup(enabled: Boolean) {
         _state.update {
             it.copy(isPopup = enabled)
-        }
-    }
-
-    private fun getSkeletons(): List<CatalogueItemUIModel> {
-        return (1..9).map { index ->
-            CatalogueItemUIModel.Skeleton
         }
     }
 

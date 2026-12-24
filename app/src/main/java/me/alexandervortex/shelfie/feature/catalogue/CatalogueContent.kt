@@ -61,6 +61,12 @@ fun CatalogueContent(
     onDeleteClick: () -> Unit = {},
     updateClick: () -> Unit = {},
 ) {
+    val books = if (state.isLoading) {
+        List(9) { CatalogueItemUIModel.Skeleton }
+    } else {
+        state.books
+    }
+
     Box(
         modifier = Modifier.fillMaxSize(),
         contentAlignment = Alignment.BottomEnd
@@ -107,10 +113,10 @@ fun CatalogueContent(
                 }
             }
             when {
-                state.books.isEmpty() -> item(key = "catalogue:empty") { EmptyStateUI(R.string.catalogue_empty) }
+                books.isEmpty() -> item(key = "catalogue:empty") { EmptyStateUI(R.string.catalogue_empty) }
                 else -> {
                     itemsIndexed(
-                        state.books,
+                        books,
                         key = { index, book ->
                             when (book) {
                                 is CatalogueItemUIModel.Model -> "book:${book.data.id}"
