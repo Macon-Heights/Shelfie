@@ -27,7 +27,7 @@ class PreviewScreenViewModel
     private val _effect = MutableSharedFlow<PreviewScreenEffect>()
     val effect = _effect.asSharedFlow()
 
-    private var previewJob: Job? = null
+    private var requestJob: Job? = null
 
     fun onIntent(intent: PreviewScreenIntent) {
         when (intent) {
@@ -36,43 +36,38 @@ class PreviewScreenViewModel
         }
     }
 
-    private fun loadPreview(uri: Uri?) {
-        previewJob?.cancel()
+    private fun loadPreview(uri: Uri?) = execute(uri) {
+        _state.value = PreviewScreenState.Content(bookRepository.previewBook(it))
+    }
+
+    private fun importBook(uri: Uri?) {
+        if (_state.value !is PreviewScreenState.Content) return
+
+        execute(uri) {
+            bookRepository.addBook(it)
+            _effect.emit(PreviewScreenEffect.ShowToast("Book added"))
+            _effect.emit(PreviewScreenEffect.Close)
+        }
+    }
+
+    private fun execute(uri: Uri?, action: suspend (Uri) -> Unit) {
+        requestJob?.cancel()
         if (uri == null) {
             _state.value = PreviewScreenState.CannotOpen
             return
         }
 
         _state.value = PreviewScreenState.Loading
-        previewJob = viewModelScope.launch {
+        requestJob = viewModelScope.launch {
             try {
-                _state.value = PreviewScreenState.Content(bookRepository.previewBook(uri))
-            } catch (e: Exception) {
-                showError(e)
+                action(uri)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: UnsupportedBookFormatException) {
+                _state.value = PreviewScreenState.UnsupportedFormat
+            } catch (_: Exception) {
+                _state.value = PreviewScreenState.CannotOpen
             }
-        }
-    }
-
-    private fun importBook(uri: Uri?) {
-        if (uri == null || _state.value !is PreviewScreenState.Content) return
-
-        _state.value = PreviewScreenState.Loading
-        previewJob = viewModelScope.launch {
-            try {
-                bookRepository.addBook(uri)
-                _effect.emit(PreviewScreenEffect.ShowToast("Book added"))
-                _effect.emit(PreviewScreenEffect.Close)
-            } catch (e: Exception) {
-                showError(e)
-            }
-        }
-    }
-
-    private fun showError(error: Exception) {
-        if (error is CancellationException) throw error
-        _state.value = when (error) {
-            is UnsupportedBookFormatException -> PreviewScreenState.UnsupportedFormat
-            else -> PreviewScreenState.CannotOpen
         }
     }
 }

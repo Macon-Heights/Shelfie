@@ -25,24 +25,19 @@ class ZipHelper @Inject constructor(
         contentAction: suspend (InputStream, String) -> T
     ): T = withContext(Dispatchers.IO) {
         val extension = uri.safeGetFileExtension(context)
-        if (extension == null || (extension != ZIP_EXT && extension !in supportedExtensions)) {
+            ?: throw UnsupportedBookFormatException()
+        if (extension != ZIP_EXT && extension !in supportedExtensions) {
             throw UnsupportedBookFormatException()
         }
-        openStream(uri) { stream ->
+
+        val stream = context.contentResolver.openInputStream(uri)
+            ?: throw IOException("Unable to open book file")
+
+        stream.use {
             if (extension == ZIP_EXT) {
-                ZipInputStream(stream).use { zipStream ->
-                    var entry = zipStream.nextEntry
-                    while (entry != null) {
-                        if (!entry.isDirectory && isSupportedContent(entry.name, supportedExtensions)) {
-                            val innerExt = entry.name.substringAfterLast('.', "").lowercase()
-                            return@use contentAction.invoke(zipStream, innerExt)
-                        }
-                        entry = zipStream.nextEntry
-                    }
-                    throw UnsupportedBookFormatException()
-                }
+                processZipContent(it, supportedExtensions, contentAction)
             } else {
-                contentAction.invoke(stream, extension)
+                contentAction(it, extension)
             }
         }
     }
@@ -61,15 +56,21 @@ class ZipHelper @Inject constructor(
         }
     }
 
-    private fun isSupportedContent(fileName: String, supportedExtensions: Set<String>): Boolean {
-        return supportedExtensions.any { fileName.endsWith(".$it", ignoreCase = true) }
-    }
-
-    private suspend fun <T> openStream(
-        uri: Uri, block: suspend (InputStream) -> T
+    private suspend fun <T> processZipContent(
+        stream: InputStream,
+        supportedExtensions: Set<String>,
+        contentAction: suspend (InputStream, String) -> T
     ): T {
-        val stream = context.contentResolver.openInputStream(uri)
-            ?: throw IOException("Unable to open book file")
-        return stream.use { block(it) }
+        ZipInputStream(stream).use { zipStream ->
+            var entry = zipStream.nextEntry
+            while (entry != null) {
+                val extension = entry.name.substringAfterLast('.', "").lowercase()
+                if (!entry.isDirectory && extension in supportedExtensions) {
+                    return contentAction(zipStream, extension)
+                }
+                entry = zipStream.nextEntry
+            }
+        }
+        throw UnsupportedBookFormatException()
     }
 }
