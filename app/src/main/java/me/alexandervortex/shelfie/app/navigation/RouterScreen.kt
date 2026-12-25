@@ -5,14 +5,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.core.net.toUri
 import androidx.hilt.navigation.compose.hiltViewModel
-import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.dialog
 import androidx.navigation.compose.rememberNavController
-import androidx.navigation.navArgument
 import androidx.navigation.navDeepLink
-import me.alexandervortex.shelfie.core.ui.component.ConfirmationUI
 import me.alexandervortex.shelfie.feature.catalogue.CatalogueScreen
 import me.alexandervortex.shelfie.feature.catalogue.CatalogueViewModel
 import me.alexandervortex.shelfie.feature.preview.PreviewScreen
@@ -61,36 +58,12 @@ fun RouterScreen(data: Uri? = null) {
             )
         }
 
-        dialog(
-            route = ConfirmationRoute.route,
-            arguments = listOf("resultKey", "title", "subtitle", "approveText", "declineText")
-                .map { name -> navArgument(name) { type = NavType.StringType } }
-        ) { entry ->
-            val arguments = requireNotNull(entry.arguments)
-            val resultKey = requireNotNull(arguments.getString("resultKey"))
-
-            ConfirmationUI(
-                title = arguments.getString("title").orEmpty(),
-                subtitle = arguments.getString("subtitle").orEmpty(),
-                approveText = arguments.getString("approveText").orEmpty(),
-                declineText = arguments.getString("declineText").orEmpty(),
-                onApprove = {
-                    if (navController.currentBackStackEntry == entry) {
-                        navController.previousBackStackEntry?.savedStateHandle?.set(resultKey, true)
-                        navController.popBackStack()
-                    }
-                },
-                onDecline = { navController.popBackStack() }
-            )
-        }
-
         composable(
             route = CatalogueRoute.route
         ) {
             CatalogueScreen(
                 vm = hiltViewModel<CatalogueViewModel>(),
-                nav = navController,
-                backStackEntry = it,
+                nav = navController
             )
         }
 

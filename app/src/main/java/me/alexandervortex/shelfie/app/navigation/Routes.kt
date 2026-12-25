@@ -35,22 +35,3 @@ data class MediaViewerRoute(
         val uriPattern = "https://shelfie.com/book/{id}"
     }
 }
-
-data class ConfirmationRoute(
-    val resultKey: String,
-    val title: String,
-    val subtitle: String,
-    val approveText: String,
-    val declineText: String,
-) {
-    val route = "confirmation?resultKey=${Uri.encode(resultKey)}" +
-        "&title=${Uri.encode(title)}" +
-        "&subtitle=${Uri.encode(subtitle)}" +
-        "&approveText=${Uri.encode(approveText)}" +
-        "&declineText=${Uri.encode(declineText)}"
-
-    companion object {
-        const val route = "confirmation?resultKey={resultKey}&title={title}" +
-            "&subtitle={subtitle}&approveText={approveText}&declineText={declineText}"
-    }
-}
