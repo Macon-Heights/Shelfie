@@ -66,7 +66,19 @@ fun CatalogueScreen(
     CatalogueContent(
         state = state,
         onBookOpen = { nav.navigate(MediaViewerRoute(it.data.id).route) },
-        onAddClick = { picker.launch(arrayOf("text/*", "application/*")) },
+        onAddClick = {
+            picker.launch(
+                arrayOf(
+                    "application/epub+zip",
+                    "application/x-fictionbook+xml",
+                    "application/zip",
+                    "application/x-zip-compressed",
+                    "text/xml",
+                    "application/xml",
+                    "application/octet-stream"
+                )
+            )
+        },
         onBookRemove = { pendingRemoval = it },
         updateClick = { vm.onIntent(CatalogueIntent.ClickUpdate) },
     )

@@ -6,7 +6,9 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import me.alexandervortex.shelfie.data.local.ext.safeGetFileExtension
+import me.alexandervortex.shelfie.domain.exception.UnsupportedBookFormatException
 import java.io.File
+import java.io.IOException
 import java.io.InputStream
 import java.util.zip.ZipFile
 import java.util.zip.ZipInputStream
@@ -21,20 +23,23 @@ class ZipHelper @Inject constructor(
         uri: Uri,
         supportedExtensions: Set<String>,
         contentAction: suspend (InputStream, String) -> T
-    ): T? = withContext(Dispatchers.IO) {
-        val extension = uri.safeGetFileExtension(context) ?: return@withContext null
+    ): T = withContext(Dispatchers.IO) {
+        val extension = uri.safeGetFileExtension(context)
+        if (extension == null || (extension != ZIP_EXT && extension !in supportedExtensions)) {
+            throw UnsupportedBookFormatException()
+        }
         openStream(uri) { stream ->
-            if (extension.lowercase() == ZIP_EXT) {
+            if (extension == ZIP_EXT) {
                 ZipInputStream(stream).use { zipStream ->
                     var entry = zipStream.nextEntry
                     while (entry != null) {
                         if (!entry.isDirectory && isSupportedContent(entry.name, supportedExtensions)) {
-                            val innerExt = entry.name.substringAfterLast('.', "")
+                            val innerExt = entry.name.substringAfterLast('.', "").lowercase()
                             return@use contentAction.invoke(zipStream, innerExt)
                         }
                         entry = zipStream.nextEntry
                     }
-                    null
+                    throw UnsupportedBookFormatException()
                 }
             } else {
                 contentAction.invoke(stream, extension)
@@ -57,14 +62,14 @@ class ZipHelper @Inject constructor(
     }
 
     private fun isSupportedContent(fileName: String, supportedExtensions: Set<String>): Boolean {
-        return supportedExtensions.any { fileName.endsWith(it, ignoreCase = true) }
+        return supportedExtensions.any { fileName.endsWith(".$it", ignoreCase = true) }
     }
 
     private suspend fun <T> openStream(
         uri: Uri, block: suspend (InputStream) -> T
-    ): T? {
-        return context.contentResolver.openInputStream(uri)?.use { 
-            block(it)
-        }
+    ): T {
+        val stream = context.contentResolver.openInputStream(uri)
+            ?: throw IOException("Unable to open book file")
+        return stream.use { block(it) }
     }
 }

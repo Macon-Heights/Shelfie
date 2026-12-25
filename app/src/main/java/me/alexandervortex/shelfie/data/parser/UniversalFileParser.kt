@@ -7,6 +7,7 @@ import me.alexandervortex.shelfie.data.local.file.ZipHelper
 import me.alexandervortex.shelfie.domain.model.ParsedBookModel
 import me.alexandervortex.shelfie.domain.model.ProgressBookModel
 import me.alexandervortex.shelfie.domain.model.ProgressModel
+import me.alexandervortex.shelfie.domain.exception.UnsupportedBookFormatException
 import java.io.InputStream
 import java.util.zip.ZipFile
 import javax.inject.Inject
@@ -19,14 +20,18 @@ class UniversalFileParser
     private val fileHelper: FileHelper,
 ) {
 
+    companion object {
+        val SUPPORTED_EXTENSIONS = setOf("fb2", "epub")
+    }
+
     suspend fun bookParser(
         stream: InputStream,
         extension: String
-    ): ParsedBookModel? {
+    ): ParsedBookModel {
         return when (extension.lowercase()) {
             "fb2" -> fb2.parse(stream)
             "epub" -> zipHelper.useZipFile(stream) { epub.parse(it) }
-            else -> null
+            else -> throw UnsupportedBookFormatException()
         }
     }
 

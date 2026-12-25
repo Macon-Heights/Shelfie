@@ -36,7 +36,13 @@ class Fb2Parser
             )
         }
 
-        val body = doc.getBody()
+        val isFb2 = doc.children().any {
+            it.tagName().substringAfter(':').equals("FictionBook", ignoreCase = true)
+        }
+        require(isFb2) {
+            "Invalid FB2 document"
+        }
+        val body = requireNotNull(doc.getBody()) { "FB2 body not found" }
         val titleInfo = doc.getTitleInfo()
         val binaries = doc.getBinaries()
 
