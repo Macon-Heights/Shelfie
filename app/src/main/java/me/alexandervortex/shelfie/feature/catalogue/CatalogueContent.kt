@@ -31,7 +31,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
 import me.alexandervortex.shelfie.R
 import me.alexandervortex.shelfie.core.ui.ext.getColors
 import me.alexandervortex.shelfie.feature.catalogue.mvi.CatalogueState
@@ -40,7 +39,6 @@ import me.alexandervortex.shelfie.domain.model.CatalogueItemModel
 import me.alexandervortex.shelfie.core.ui.component.BUTTON_BIG
 import me.alexandervortex.shelfie.core.ui.component.ButtonUI
 import me.alexandervortex.shelfie.feature.catalogue.component.CatalogueItemUI
-import me.alexandervortex.shelfie.core.ui.component.ConfirmationUI
 import me.alexandervortex.shelfie.core.ui.component.EmptyStateUI
 import me.alexandervortex.shelfie.core.ui.component.TitleUI
 import me.alexandervortex.shelfie.feature.catalogue.model.CatalogueItemUIModel
@@ -55,7 +53,6 @@ fun CatalogueContent(
     state: CatalogueState,
     onBookOpen: (CatalogueItemUIModel.Model) -> Unit = {},
     onToggleBookCheck: (CatalogueItemUIModel.Model) -> Unit = {},
-    onTogglePopup: (Boolean) -> Unit = {},
     onToggleRemoveMode: (CatalogueItemUIModel.Model) -> Unit = {},
     onAddClick: () -> Unit = {},
     onDeleteClick: () -> Unit = {},
@@ -183,7 +180,7 @@ fun CatalogueContent(
                 .size(BUTTON_BIG.dp)
                 .clickable {
                     if (state.isRemoveMode) {
-                        onTogglePopup.invoke(true)
+                        onDeleteClick.invoke()
                     } else {
                         onAddClick.invoke()
                     }
@@ -196,35 +193,6 @@ fun CatalogueContent(
                 )
             }
         )
-        /*
-        if (state.pendingUpdate != null) {
-            ConfirmationUI(
-                title = stringResource(R.string.update_dialog_title),
-                subtitle = stringResource(R.string.update_dialog_subtitle, state.pendingUpdate.versionName),
-                approveText = stringResource(R.string.update_dialog_approve),
-                declineText = stringResource(R.string.update_dialog_decline),
-                onApprove = onApproveUpdate,
-                onDecline = onDismissUpdate
-            )
-        }
-        */
-        if (state.isPopup) {
-            Dialog(onDismissRequest = { onTogglePopup(false) }) {
-                ConfirmationUI(
-                    title = stringResource(R.string.catalogue_remove_title),
-                    subtitle = stringResource(R.string.catalogue_remove_subtitle),
-                    approveText = stringResource(R.string.catalogue_remove_yes),
-                    declineText = stringResource(R.string.catalogue_remove_no),
-                    onApprove = {
-                        onDeleteClick.invoke()
-                        onTogglePopup(false)
-                    },
-                    onDecline = {
-                        onTogglePopup(false)
-                    }
-                )
-            }
-        }
     }
 }
 
@@ -250,8 +218,6 @@ private fun PreviewCatalogue() {
             size = 12L
         )
         val state = CatalogueState(
-            false,
-            false,
             books = books,
             pendingUpdate = updateMoodel
         )

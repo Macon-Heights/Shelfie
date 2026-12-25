@@ -9,25 +9,50 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavHostController
+import me.alexandervortex.shelfie.R
 import me.alexandervortex.shelfie.feature.catalogue.mvi.CatalogueEffect
 import me.alexandervortex.shelfie.feature.catalogue.mvi.CatalogueIntent
 import me.alexandervortex.shelfie.feature.catalogue.mvi.CatalogueState
 import me.alexandervortex.shelfie.app.navigation.AddBookRoute
+import me.alexandervortex.shelfie.app.navigation.ConfirmationRoute
 import me.alexandervortex.shelfie.app.navigation.MediaViewerRoute
 import me.alexandervortex.shelfie.domain.model.CatalogueItemModel
 import me.alexandervortex.shelfie.feature.catalogue.model.CatalogueItemUIModel
 import me.alexandervortex.shelfie.core.ui.preview.BookPreviewFactory.getTitles
 import me.alexandervortex.shelfie.core.ui.preview.CombinedPreviews
 
+private const val REMOVE_CONFIRMATION_RESULT = "catalogue.remove.confirmation"
+
 @Composable
 fun CatalogueScreen(
     vm: CatalogueViewModel,
     nav: NavHostController,
+    backStackEntry: NavBackStackEntry,
 ) {
     val context = LocalContext.current
     val state by vm.state.collectAsStateWithLifecycle()
+
+    val removeConfirmation = ConfirmationRoute(
+        resultKey = REMOVE_CONFIRMATION_RESULT,
+        title = stringResource(R.string.catalogue_remove_title),
+        subtitle = stringResource(R.string.catalogue_remove_subtitle),
+        approveText = stringResource(R.string.catalogue_remove_yes),
+        declineText = stringResource(R.string.catalogue_remove_no)
+    )
+
+    LaunchedEffect(backStackEntry, vm) {
+        backStackEntry.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            if (backStackEntry.savedStateHandle.remove<Boolean>(REMOVE_CONFIRMATION_RESULT) == true) {
+                vm.onIntent(CatalogueIntent.RemoveChecked)
+            }
+        }
+    }
 
     BackHandler(enabled = state.isRemoveMode) {
         vm.onIntent(CatalogueIntent.ToggleRemoveMode())
@@ -66,8 +91,11 @@ fun CatalogueScreen(
         onToggleBookCheck = { vm.onIntent(CatalogueIntent.ToggleBookCheck(it.data.id)) },
         onToggleRemoveMode = { vm.onIntent(CatalogueIntent.ToggleRemoveMode(it.data.id)) },
         onAddClick = { picker.launch(arrayOf("text/*", "application/*")) },
-        onDeleteClick = { vm.onIntent(CatalogueIntent.RemoveChecked) },
-        onTogglePopup = { vm.onIntent(CatalogueIntent.TogglePopup(it)) },
+        onDeleteClick = {
+            nav.navigate(removeConfirmation.route) {
+                launchSingleTop = true
+            }
+        },
         updateClick = { vm.onIntent(CatalogueIntent.ClickUpdate) },
     )
 }
@@ -87,7 +115,7 @@ private fun PreviewCatalogue() {
                 )
             )
         }
-        val state = CatalogueState(false, false, books = books)
+        val state = CatalogueState(books = books)
         CatalogueContent(state)
     }
 }

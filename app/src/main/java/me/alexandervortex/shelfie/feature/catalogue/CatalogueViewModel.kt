@@ -53,7 +53,6 @@ class CatalogueViewModel
             is CatalogueIntent.ToggleRemoveMode -> toggleRemoveMode(intent.id)
             is CatalogueIntent.ToggleBookCheck -> toggleBookCheck(intent.id)
             is CatalogueIntent.RemoveChecked -> removeChecked()
-            is CatalogueIntent.TogglePopup -> togglePopup(intent.isEnabled)
             is CatalogueIntent.ClickUpdate -> {
                 approveUpdate()
             }
@@ -73,12 +72,6 @@ class CatalogueViewModel
             _effect.emit(CatalogueEffect.ShowToast("Downloading update..."))
         }
         updateManager.downloadAndInstall(update)
-    }
-
-    private fun togglePopup(enabled: Boolean) {
-        _state.update {
-            it.copy(isPopup = enabled)
-        }
     }
 
     private fun toggleRemoveMode(id: String? = null) {
