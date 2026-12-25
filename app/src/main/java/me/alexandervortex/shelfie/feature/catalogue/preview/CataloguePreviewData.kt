@@ -18,7 +18,6 @@ object CataloguePreviewData {
                     scrollIndex = 9,
                     elements = 20
                 ),
-                isChecked = listOf(true, false).random(),
             )
         }
     }

@@ -15,6 +15,6 @@ private fun CatalogueProgressPreview() {
         )
     )
     CombinedPreviews {
-        CatalogueItemUI(false, kek)
+        CatalogueItemUI(kek)
     }
 }

@@ -50,9 +50,7 @@ class CatalogueViewModel
 
     fun onIntent(intent: CatalogueIntent) {
         when (intent) {
-            is CatalogueIntent.ToggleRemoveMode -> toggleRemoveMode(intent.id)
-            is CatalogueIntent.ToggleBookCheck -> toggleBookCheck(intent.id)
-            is CatalogueIntent.RemoveChecked -> removeChecked()
+            is CatalogueIntent.RemoveBook -> removeBook(intent.id)
             is CatalogueIntent.ClickUpdate -> {
                 approveUpdate()
             }
@@ -74,40 +72,13 @@ class CatalogueViewModel
         updateManager.downloadAndInstall(update)
     }
 
-    private fun toggleRemoveMode(id: String? = null) {
-        _state.update { current ->
-            val newIsRemoveMode = !current.isRemoveMode
-            val updatedBooks = if (newIsRemoveMode && id != null) {
-                current.books.filterIsInstance<CatalogueItemUIModel.Model>().map { book ->
-                    book.copy(isChecked = book.data.id == id)
-                }
-            } else { current.books }
-            current.copy(isRemoveMode = newIsRemoveMode, books = updatedBooks)
-        }
-    }
+    private fun removeBook(id: String) = viewModelScope.launch {
+        val book = _state.value.books
+            .filterIsInstance<CatalogueItemUIModel.Model>()
+            .firstOrNull { it.data.id == id }
+            ?.data ?: return@launch
 
-    private fun toggleBookCheck(id: String) {
-            _state.update { current ->
-                val updatedBooks =
-                    current.books.filterIsInstance<CatalogueItemUIModel.Model>().map { book ->
-                        if (book.data.id == id) book.copy(isChecked = !book.isChecked) else book
-                    }
-                current.copy(books = updatedBooks)
-        }
-    }
-
-    private fun removeChecked() = viewModelScope.launch {
-        val checkedBooks = _state.value.books
-                .filterIsInstance<CatalogueItemUIModel.Model>()
-                .filter { it.isChecked }
-                .map { it.data }
-        if (checkedBooks.isEmpty()) {
-            _effect.emit(CatalogueEffect.ShowToast("Nothing selected"))
-            return@launch
-        }
-
-        repository.removeCatalogueItems(checkedBooks)
-        _effect.emit(CatalogueEffect.ShowToast("Removed ${checkedBooks.size} books"))
-        _state.update { it.copy(isRemoveMode = false) }
+        repository.removeCatalogueItems(listOf(book))
+        _effect.emit(CatalogueEffect.ShowToast("Book removed"))
     }
 }

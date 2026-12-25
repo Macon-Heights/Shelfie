@@ -5,7 +5,6 @@ import me.alexandervortex.shelfie.domain.model.CatalogueItemModel
 sealed interface CatalogueItemUIModel {
 
     data class Model(
-        val isChecked: Boolean,
         val data: CatalogueItemModel,
     ) : CatalogueItemUIModel
 

@@ -8,7 +8,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -32,7 +31,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import me.alexandervortex.shelfie.R
-import me.alexandervortex.shelfie.core.ui.ext.getColors
 import me.alexandervortex.shelfie.feature.catalogue.mvi.CatalogueState
 import me.alexandervortex.shelfie.feature.update.AppUpdate
 import me.alexandervortex.shelfie.domain.model.CatalogueItemModel
@@ -45,17 +43,14 @@ import me.alexandervortex.shelfie.feature.catalogue.model.CatalogueItemUIModel
 import me.alexandervortex.shelfie.core.ui.preview.BookPreviewFactory.getTitles
 import me.alexandervortex.shelfie.core.ui.preview.CombinedPreviews
 import me.alexandervortex.shelfie.core.ui.theme.IC_ADD
-import me.alexandervortex.shelfie.core.ui.theme.IC_DELETE
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun CatalogueContent(
     state: CatalogueState,
     onBookOpen: (CatalogueItemUIModel.Model) -> Unit = {},
-    onToggleBookCheck: (CatalogueItemUIModel.Model) -> Unit = {},
-    onToggleRemoveMode: (CatalogueItemUIModel.Model) -> Unit = {},
     onAddClick: () -> Unit = {},
-    onDeleteClick: () -> Unit = {},
+    onBookRemove: (String) -> Unit = {},
     updateClick: () -> Unit = {},
 ) {
     val books = if (state.isLoading) {
@@ -85,7 +80,7 @@ fun CatalogueContent(
             if (state.pendingUpdate != null) {
                 item(key = "catalogue:update") {
                     val model = CatalogueItemUIModel.Model(
-                        isChecked = false, data = CatalogueItemModel(
+                        data = CatalogueItemModel(
                             author = stringResource(
                                 R.string.update_dialog_subtitle,
                                 state.pendingUpdate.versionName
@@ -97,7 +92,6 @@ fun CatalogueContent(
                         )
                     )
                     CatalogueItemUI(
-                        isRemoveMode = state.isRemoveMode,
                         model = model,
                         modifier = Modifier
                             .animateItem(
@@ -121,18 +115,6 @@ fun CatalogueContent(
                             }
                         }
                     ) { index, book ->
-                        val bookModifier = if (book is CatalogueItemUIModel.Model) Modifier
-                            .combinedClickable(
-                                onClick = {
-                                    if (state.isRemoveMode) {
-                                        onToggleBookCheck(book)
-                                    } else {
-                                        onBookOpen(book)
-                                    }
-                                },
-                                onLongClick = { onToggleRemoveMode(book) }
-                            ) else Modifier
-
                         AnimatedContent(
                             targetState = book,
                             transitionSpec = {
@@ -140,14 +122,23 @@ fun CatalogueContent(
                             },
                             label = "book_item_$index"
                         ) { animated ->
+                            val bookModifier = if (animated is CatalogueItemUIModel.Model) {
+                                Modifier.clickable { onBookOpen(animated) }
+                            } else {
+                                Modifier
+                            }
                             CatalogueItemUI(
-                                isRemoveMode = state.isRemoveMode,
                                 model = animated,
                                 modifier = bookModifier.animateItem(
                                     fadeInSpec = tween(),
                                     fadeOutSpec = tween(),
                                     placementSpec = tween()
-                                )
+                                ),
+                                onSwipeToRemove = if (animated is CatalogueItemUIModel.Model) {
+                                    { onBookRemove(animated.data.id) }
+                                } else {
+                                    null
+                                }
                             )
                         }
                     }
@@ -167,27 +158,16 @@ fun CatalogueContent(
                 )
             }
         }
-        val icon = if (state.isRemoveMode) IC_DELETE else IC_ADD
-        val containerColor = if (state.isRemoveMode) getColors().error else null
-        val contentColor = if (state.isRemoveMode) getColors().onError else null
         ButtonUI(
             modifier = Modifier
                 .padding(32.dp)
                 .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)),
-            contentColor = contentColor,
-            containerColor = containerColor,
             modifierAfter = Modifier
                 .size(BUTTON_BIG.dp)
-                .clickable {
-                    if (state.isRemoveMode) {
-                        onDeleteClick.invoke()
-                    } else {
-                        onAddClick.invoke()
-                    }
-                },
+                .clickable { onAddClick.invoke() },
             content = {
                 Icon(
-                    imageVector = icon,
+                    imageVector = IC_ADD,
                     contentDescription = null,
                     tint = it
                 )
@@ -202,7 +182,7 @@ private fun PreviewCatalogue() {
     CombinedPreviews {
         val books: List<CatalogueItemUIModel> = getTitles().mapIndexed { index, title ->
             CatalogueItemUIModel.Model(
-                false, CatalogueItemModel(
+                CatalogueItemModel(
                     id = "preview-book-${index}",
                     localPath = "",
                     title = title.first(),

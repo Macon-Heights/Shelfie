@@ -11,7 +11,6 @@ class CatalogueUIFactory
         model: CatalogueItemModel
     ): CatalogueItemUIModel.Model {
         return CatalogueItemUIModel.Model(
-            isChecked = false,
             data = model,
         )
     }
