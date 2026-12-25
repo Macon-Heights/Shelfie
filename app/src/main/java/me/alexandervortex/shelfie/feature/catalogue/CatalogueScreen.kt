@@ -1,9 +1,6 @@
 package me.alexandervortex.shelfie.feature.catalogue
 
-import android.content.Intent
 import android.widget.Toast
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -50,23 +47,14 @@ fun CatalogueScreen(
         }
     }
 
-    val contract = ActivityResultContracts.OpenDocument()
-    val picker = rememberLauncherForActivityResult(contract) { uri ->
-        uri ?: return@rememberLauncherForActivityResult
-
-        val intent = Intent.FLAG_GRANT_READ_URI_PERMISSION
-        try {
-            context.contentResolver.takePersistableUriPermission(uri, intent)
-        } catch (_: SecurityException) {
-            // todo picker exception here
-        }
+    val pickBook = rememberBookPicker { uri ->
         nav.navigate(AddBookRoute(uri).route)
     }
 
     CatalogueContent(
         state = state,
         onBookOpen = { nav.navigate(MediaViewerRoute(it.data.id).route) },
-        onAddClick = { picker.launch(arrayOf("text/*", "application/*")) },
+        onAddClick = pickBook,
         onBookRemove = { pendingRemoval = it },
         updateClick = { vm.onIntent(CatalogueIntent.ClickUpdate) },
     )

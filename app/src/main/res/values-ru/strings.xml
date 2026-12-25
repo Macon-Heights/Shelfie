@@ -21,6 +21,12 @@
 
     <string name="add_book_import_title">Добавить</string>
 
+    <string name="add_book_unsupported_title">Формат книги не поддерживается</string>
+    <string name="add_book_unsupported_message">Shelfie поддерживает книги FB2 и EPUB, в том числе в ZIP-архивах.</string>
+    <string name="add_book_error_title">Не удалось открыть книгу</string>
+    <string name="add_book_error_message">Файл может быть повреждён или недоступен. Пожалуйста, выберите другую книгу.</string>
+    <string name="add_book_back_to_catalogue">Вернуться в каталог</string>
+
     <string name="update_dialog_title">Доступно обновление</string>
     <string name="update_dialog_subtitle">Новая версия v%s готова к установке.</string>
     <string name="update_dialog_approve">Обновить</string>

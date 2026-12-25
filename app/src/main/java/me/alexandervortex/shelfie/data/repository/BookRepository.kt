@@ -17,8 +17,6 @@ import me.alexandervortex.shelfie.domain.model.ProgressModel
 import me.alexandervortex.shelfie.domain.model.ReadingPosition
 import javax.inject.Inject
 
-private val supportedBooks = setOf("fb2", "epub", "txt", "pdf")
-
 class BookRepository
 @Inject constructor(
     private val dao: BookDao,
@@ -28,9 +26,9 @@ class BookRepository
     private val zipHelper: ZipHelper
 ) {
 
-    suspend fun previewBook(uri: Uri): PreviewBookModel? {
-        return zipHelper.processUriContent(uri, supportedBooks) { stream, extension ->
-            parser.bookParser(stream, extension)?.titleInfo
+    suspend fun previewBook(uri: Uri): PreviewBookModel {
+        return zipHelper.processUriContent(uri, UniversalFileParser.SUPPORTED_EXTENSIONS) { stream, extension ->
+            parser.bookParser(stream, extension).titleInfo
         }
     }
 
@@ -48,14 +46,13 @@ class BookRepository
     }
 
     suspend fun addBook(uri: Uri) {
-        zipHelper.processUriContent(uri, supportedBooks) { stream, extension ->
+        zipHelper.processUriContent(uri, UniversalFileParser.SUPPORTED_EXTENSIONS) { stream, extension ->
             val file = fileHelper.saveBookFile(UUID.randomUUID().toString(), extension, stream)
             var imported = false
             try {
                 val id = file.inputStream().use { it.sha256() }
                 if (dao.getPreviewById(id) == null) {
                     val model = file.inputStream().use { parser.bookParser(it, extension) }
-                        ?: error("Book not supported")
 
                     imported = dao.addBook(
                         mapper.initFirstEntity(id, file.path, model)
