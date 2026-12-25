@@ -8,15 +8,15 @@ import me.alexandervortex.shelfie.domain.model.BookNode
 import me.alexandervortex.shelfie.domain.model.ByteImageModel
 import me.alexandervortex.shelfie.domain.model.GroupKind
 import me.alexandervortex.shelfie.domain.model.InlineNode
-import me.alexandervortex.shelfie.domain.model.RichText
-import me.alexandervortex.shelfie.domain.model.TextStyleUIModel
 import org.jsoup.nodes.Element
 import org.jsoup.nodes.Node
 import org.jsoup.nodes.TextNode
 import javax.inject.Inject
 
 class ElementMapper
-@Inject constructor() {
+@Inject constructor(
+    private val inlineMapper: InlineMapper,
+) {
 
     suspend fun map(
         root: Element?,
@@ -47,7 +47,7 @@ class ElementMapper
         fun flushInline() {
             if (pendingInline.isEmpty()) return
 
-            val content = compactInline(pendingInline)
+            val content = inlineMapper.compactInline(pendingInline)
 
             if (content != null && content.plainText.isNotBlank()) {
                 result += BookNode.Paragraph(
@@ -67,7 +67,7 @@ class ElementMapper
             when (node) {
 
                 is TextNode -> {
-                    pendingInline += mapTextNode(
+                    pendingInline += inlineMapper.mapTextNode(
                         node = node,
                         marks = emptySet(),
                         link = null,
@@ -84,7 +84,7 @@ class ElementMapper
                             path = path,
                         )?.let(result::add)
                     } else {
-                        pendingInline += mapInlineElement(
+                        pendingInline += inlineMapper.mapInlineElement(
                             element = node,
                             binaries = binaries,
                             marks = emptySet(),
@@ -123,7 +123,7 @@ class ElementMapper
             }
 
             isType("subtitle") -> {
-                mapRichText(element, binaries)?.let {
+                inlineMapper.mapRichText(element, binaries)?.let {
                     BookNode.Heading(
                         id = id,
                         level = 2,
@@ -133,7 +133,7 @@ class ElementMapper
             }
 
             isType("title") && !tag.startsWith("h") -> {
-                mapTitle(element, binaries)?.let {
+                inlineMapper.mapTitle(element, binaries)?.let {
                     BookNode.Heading(
                         id = id,
                         level = 1,
@@ -143,7 +143,7 @@ class ElementMapper
             }
 
             tag.matches(Regex("h[1-6]")) -> {
-                mapRichText(element, binaries)?.let {
+                inlineMapper.mapRichText(element, binaries)?.let {
                     BookNode.Heading(
                         id = id,
                         level = tag.substring(1).toInt(),
@@ -153,7 +153,7 @@ class ElementMapper
             }
 
             tag == "p" || classes.any { it == "p" || it == "paragraph" } -> {
-                mapRichText(element, binaries)?.let {
+                inlineMapper.mapRichText(element, binaries)?.let {
                     BookNode.Paragraph(
                         id = id,
                         content = it
@@ -237,7 +237,7 @@ class ElementMapper
             }
 
         val title = titleElement?.let {
-            mapTitle(it, binaries)
+            inlineMapper.mapTitle(it, binaries)
         }
 
         val children = mapNodes(
@@ -277,194 +277,6 @@ class ElementMapper
         }
     }
 
-    private suspend fun mapRichText(
-        element: Element,
-        binaries: Map<String, ByteArray>,
-    ): RichText? {
-        return compactInline(
-            mapInlineNodes(
-                nodes = element.childNodes(),
-                binaries = binaries,
-                marks = emptySet(),
-                link = null,
-            )
-        )
-    }
-
-    private suspend fun mapTitle(
-        element: Element,
-        binaries: Map<String, ByteArray>,
-    ): RichText? {
-
-        val paragraphs = element.children()
-            .filter { it.tagName().equals("p", ignoreCase = true) }
-
-        if (paragraphs.isEmpty()) {
-            return mapRichText(element, binaries)
-        }
-
-        val result = mutableListOf<InlineNode>()
-
-        paragraphs.forEachIndexed { index, paragraph ->
-
-            result += mapInlineNodes(
-                nodes = paragraph.childNodes(),
-                binaries = binaries,
-                marks = emptySet(),
-                link = null,
-            )
-
-            if (index != paragraphs.lastIndex) {
-                result += InlineNode.LineBreak
-            }
-        }
-
-        return compactInline(result)
-    }
-
-    private suspend fun mapInlineNodes(
-        nodes: List<Node>,
-        binaries: Map<String, ByteArray>,
-        marks: Set<TextStyleUIModel>,
-        link: String?,
-    ): List<InlineNode> {
-
-        val result = mutableListOf<InlineNode>()
-
-        nodes.forEach { node ->
-            yield()
-            when (node) {
-
-                is TextNode -> {
-                    if (node.text().trim().isNotEmpty()) result += mapTextNode(
-                        node = node,
-                        marks = marks,
-                        link = link,
-                    )
-                }
-
-                is Element -> {
-                    result += mapInlineElement(
-                        element = node,
-                        binaries = binaries,
-                        marks = marks,
-                        link = link,
-                    )
-                }
-            }
-        }
-
-        return result
-    }
-
-    private suspend fun mapInlineElement(
-        element: Element,
-        binaries: Map<String, ByteArray>,
-        marks: Set<TextStyleUIModel>,
-        link: String?,
-    ): List<InlineNode> {
-
-        val tag = element.tagName().lowercase()
-
-        return when (tag) {
-
-            "strong", "b" ->
-                mapInlineNodes(
-                    element.childNodes(),
-                    binaries,
-                    marks + TextStyleUIModel.Bold,
-                    link,
-                )
-
-            "emphasis", "em", "i" ->
-                mapInlineNodes(
-                    element.childNodes(),
-                    binaries,
-                    marks + TextStyleUIModel.Italic,
-                    link,
-                )
-
-            "u" ->
-                mapInlineNodes(
-                    element.childNodes(),
-                    binaries,
-                    marks + TextStyleUIModel.Underline,
-                    link,
-                )
-
-            "sub" ->
-                mapInlineNodes(
-                    element.childNodes(),
-                    binaries,
-                    marks + TextStyleUIModel.Sub,
-                    link,
-                )
-
-            "sup" ->
-                mapInlineNodes(
-                    element.childNodes(),
-                    binaries,
-                    marks + TextStyleUIModel.Sup,
-                    link,
-                )
-
-            "strike", "s", "del" ->
-                mapInlineNodes(
-                    element.childNodes(),
-                    binaries,
-                    marks + TextStyleUIModel.Strikethrough,
-                    link,
-                )
-
-            "code", "tt" ->
-                mapInlineNodes(
-                    element.childNodes(),
-                    binaries,
-                    marks + TextStyleUIModel.Monospace,
-                    link,
-                )
-
-            "a" -> {
-                val href = href(element)
-
-                mapInlineNodes(
-                    nodes = element.childNodes(),
-                    binaries = binaries,
-                    marks = marks,
-                    link = href ?: link,
-                )
-            }
-
-            "br" -> {
-                listOf(InlineNode.LineBreak)
-            }
-
-            else -> {
-                // Unknown inline elements are transparent.
-                // Their children are still preserved.
-                mapInlineNodes(
-                    nodes = element.childNodes(),
-                    binaries = binaries,
-                    marks = marks,
-                    link = link,
-                )
-            }
-        }
-    }
-
-    private fun mapTextNode(
-        node: TextNode,
-        marks: Set<TextStyleUIModel>,
-        link: String?,
-    ): InlineNode.Text {
-
-        return InlineNode.Text(
-            text = node.text(),
-            marks = marks,
-            link = link,
-        )
-    }
-
     private fun image(
         element: Element,
         binaries: Map<String, ByteArray>,
@@ -485,17 +297,6 @@ class ElementMapper
         return bytes?.let {
             ByteImageModel(it)
         }
-    }
-
-    private fun href(
-        element: Element,
-    ): String? {
-
-        return element.attr("href")
-            .ifBlank { element.attr("xlink:href") }
-            .ifBlank { element.attr("l:href") }
-            .trim()
-            .takeIf { it.isNotEmpty() }
     }
 
     private fun elementId(
@@ -523,36 +324,6 @@ class ElementMapper
         }
 
         return element.children().any { isBlockElement(it) }
-    }
-
-    private fun compactInline(
-        source: List<InlineNode>,
-    ): RichText? {
-        if (source.isEmpty()) return null
-        val result = mutableListOf<InlineNode>()
-
-        source.forEach { node ->
-            if (node is InlineNode.Text && node.text.isEmpty()) return@forEach
-
-            val previous = result.lastOrNull()
-
-            if (
-                previous is InlineNode.Text &&
-                node is InlineNode.Text &&
-                previous.marks == node.marks &&
-                previous.link == node.link
-            ) {
-                result[result.lastIndex] = previous.copy(
-                    text = previous.text + node.text
-                )
-            } else {
-                result += node
-            }
-        }
-
-        return if (result.isNotEmpty()) {
-            RichText(parts = result)
-        } else null
     }
 
     private companion object {

@@ -123,7 +123,7 @@ class EpubParser
                 annotation = metadata?.selectFirst("dc|description")?.text(),
                 genre = metadata?.selectFirst("dc|subject")?.text(),
                 lang = metadata?.selectFirst("dc|language")?.text(),
-                gallery = emptyList(),
+                gallery = binaries.values.distinct().map(::ByteImageModel),
             ),
             document = BookDocument(
                 children = chapters

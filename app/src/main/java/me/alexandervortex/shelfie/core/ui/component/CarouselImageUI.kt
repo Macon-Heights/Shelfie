@@ -1,18 +1,16 @@
 package me.alexandervortex.shelfie.core.ui.component
 
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.util.fastFilterNotNull
 import me.alexandervortex.shelfie.domain.model.ByteImageModel
 import me.alexandervortex.shelfie.domain.model.ImageModel
 import me.alexandervortex.shelfie.core.ui.preview.BookPreviewFactory.getImages
@@ -25,22 +23,19 @@ fun CarouselImageUI(
     modifier: Modifier = Modifier,
     images: List<ImageModel?>? = null
 ) {
-    images?.let {
-        if (images.fastFilterNotNull().isNotEmpty()) {
-            Row(
-                modifier = Modifier
-                    .horizontalScroll(rememberScrollState())
-                    .then(modifier),
-                horizontalArrangement = Arrangement.spacedBy(GAP.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                images.forEach {
-                    ImageUI(
-                        modifier = Modifier.fillMaxHeight(),
-                        model = it
-                    )
-                }
-            }
+    val gallery = images.orEmpty().filterNotNull()
+    if (gallery.isEmpty()) return
+
+    LazyRow(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(GAP.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        items(gallery) { image ->
+            ImageUI(
+                modifier = Modifier.fillMaxHeight(),
+                model = image
+            )
         }
     }
 }

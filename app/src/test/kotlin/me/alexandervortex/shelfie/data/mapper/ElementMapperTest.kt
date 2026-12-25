@@ -18,7 +18,7 @@ import me.alexandervortex.shelfie.data.mapper.ElementMapperTestData.paragraphWit
 
 class ElementMapperTest : BehaviorSpec({
 
-    val mapper = ElementMapper()
+    val mapper = ElementMapper(InlineMapper())
     val binaries = binaries()
 
     forAll(

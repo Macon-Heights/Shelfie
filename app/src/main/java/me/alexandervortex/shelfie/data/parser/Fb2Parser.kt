@@ -46,7 +46,7 @@ class Fb2Parser
             previewBookMapper.map(
                 titleInfo = titleInfo,
                 coverImage = coverImage,
-                gallery = emptyList(),
+                gallery = binaries.values.distinct().map(::ByteImageModel),
             )
         }
 
