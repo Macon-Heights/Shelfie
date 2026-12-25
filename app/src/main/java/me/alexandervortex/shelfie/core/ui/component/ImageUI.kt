@@ -19,6 +19,7 @@ import me.alexandervortex.shelfie.core.ui.preview.CombinedPreviews
 fun ImageUI(
     modifier: Modifier = Modifier,
     model: ImageModel? = null,
+    contentScale: ContentScale = ContentScale.FillWidth,
 ) {
 
     val bitmap = when (model) {
@@ -40,7 +41,7 @@ fun ImageUI(
         Image(
             modifier = modifier,
             bitmap = bitmap.asImageBitmap(),
-            contentScale = ContentScale.FillWidth,
+            contentScale = contentScale,
             contentDescription = null,
         )
     }
