@@ -21,12 +21,11 @@ class UniversalFileParser
 
     suspend fun bookParser(
         stream: InputStream,
-        extension: String,
-        includeGallery: Boolean = false,
+        extension: String
     ): ParsedBookModel? {
         return when (extension.lowercase()) {
-            "fb2" -> fb2.parse(stream, includeGallery = includeGallery)
-            "epub" -> zipHelper.useZipFile(stream) { epub.parse(it, includeGallery = includeGallery) }
+            "fb2" -> fb2.parse(stream)
+            "epub" -> zipHelper.useZipFile(stream) { epub.parse(it) }
             else -> null
         }
     }
@@ -40,7 +39,7 @@ class UniversalFileParser
             val file = fileHelper.getFile(localPath) ?: return@withContext null
             val extension = file.extension
             val parsed = when (extension.lowercase()) {
-                "fb2" -> file.inputStream().use { fb2.parse(it) }
+                "fb2" -> fb2.parse(file.inputStream())
                 "epub" -> ZipFile(file).use { epub.parse(it) }
                 else -> null
             } ?: return@withContext null

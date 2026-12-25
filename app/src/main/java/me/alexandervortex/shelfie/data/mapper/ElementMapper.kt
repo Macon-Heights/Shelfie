@@ -3,8 +3,6 @@ package me.alexandervortex.shelfie.data.mapper
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.yield
-import me.alexandervortex.shelfie.data.parser.ext.firstNonBlankAttribute
-import me.alexandervortex.shelfie.data.parser.ext.findImageBytes
 import me.alexandervortex.shelfie.domain.model.BookDocument
 import me.alexandervortex.shelfie.domain.model.BookNode
 import me.alexandervortex.shelfie.domain.model.ByteImageModel
@@ -16,7 +14,9 @@ import org.jsoup.nodes.TextNode
 import javax.inject.Inject
 
 class ElementMapper
-@Inject constructor() {
+@Inject constructor(
+    private val inlineMapper: InlineMapper,
+) {
 
     suspend fun map(
         root: Element?,
@@ -47,7 +47,7 @@ class ElementMapper
         fun flushInline() {
             if (pendingInline.isEmpty()) return
 
-            val content = InlineMapper.compactInline(pendingInline)
+            val content = inlineMapper.compactInline(pendingInline)
 
             if (content != null && content.plainText.isNotBlank()) {
                 result += BookNode.Paragraph(
@@ -67,7 +67,7 @@ class ElementMapper
             when (node) {
 
                 is TextNode -> {
-                    pendingInline += InlineMapper.mapTextNode(
+                    pendingInline += inlineMapper.mapTextNode(
                         node = node,
                         marks = emptySet(),
                         link = null,
@@ -84,8 +84,9 @@ class ElementMapper
                             path = path,
                         )?.let(result::add)
                     } else {
-                        pendingInline += InlineMapper.mapInlineElement(
+                        pendingInline += inlineMapper.mapInlineElement(
                             element = node,
+                            binaries = binaries,
                             marks = emptySet(),
                             link = null,
                         )
@@ -122,7 +123,7 @@ class ElementMapper
             }
 
             isType("subtitle") -> {
-                InlineMapper.mapRichText(element)?.let {
+                inlineMapper.mapRichText(element, binaries)?.let {
                     BookNode.Heading(
                         id = id,
                         level = 2,
@@ -132,7 +133,7 @@ class ElementMapper
             }
 
             isType("title") && !tag.startsWith("h") -> {
-                InlineMapper.mapTitle(element)?.let {
+                inlineMapper.mapTitle(element, binaries)?.let {
                     BookNode.Heading(
                         id = id,
                         level = 1,
@@ -141,8 +142,8 @@ class ElementMapper
                 }
             }
 
-            tag.matches(HEADING_TAG) -> {
-                InlineMapper.mapRichText(element)?.let {
+            tag.matches(Regex("h[1-6]")) -> {
+                inlineMapper.mapRichText(element, binaries)?.let {
                     BookNode.Heading(
                         id = id,
                         level = tag.substring(1).toInt(),
@@ -152,7 +153,7 @@ class ElementMapper
             }
 
             tag == "p" || classes.any { it == "p" || it == "paragraph" } -> {
-                InlineMapper.mapRichText(element)?.let {
+                inlineMapper.mapRichText(element, binaries)?.let {
                     BookNode.Paragraph(
                         id = id,
                         content = it
@@ -232,11 +233,11 @@ class ElementMapper
 
                 tag == "title" ||
                         tag == "subtitle" ||
-                        tag.matches(HEADING_TAG)
+                        tag.matches(Regex("h[1-6]"))
             }
 
         val title = titleElement?.let {
-            InlineMapper.mapTitle(it)
+            inlineMapper.mapTitle(it, binaries)
         }
 
         val children = mapNodes(
@@ -281,13 +282,21 @@ class ElementMapper
         binaries: Map<String, ByteArray>,
     ): ByteImageModel? {
 
-        val ref = element.firstNonBlankAttribute("src", "xlink:href", "l:href", "href")
+        val ref = element.attr("src")
+            .ifBlank { element.attr("xlink:href") }
+            .ifBlank { element.attr("l:href") }
+            .ifBlank { element.attr("href") }
             .removePrefix("#")
             .trim()
 
         if (ref.isBlank()) return null
 
-        return binaries.findImageBytes(ref)?.let(::ByteImageModel)
+        val bytes = binaries[ref]
+            ?: binaries[ref.substringAfterLast("/")]
+
+        return bytes?.let {
+            ByteImageModel(it)
+        }
     }
 
     private fun elementId(
@@ -306,7 +315,7 @@ class ElementMapper
         val tag = element.tagName().lowercase()
         val classes = element.classNames().map { it.lowercase() }
 
-        if (tag in BLOCK_TAGS || tag.matches(HEADING_TAG)) {
+        if (tag in BLOCK_TAGS || tag.matches(Regex("h[1-6]"))) {
             return true
         }
 
@@ -318,8 +327,6 @@ class ElementMapper
     }
 
     private companion object {
-
-        val HEADING_TAG = Regex("h[1-6]")
 
         val BLOCK_TAGS = setOf(
             "section",

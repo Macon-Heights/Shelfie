@@ -1,31 +1,53 @@
 package me.alexandervortex.shelfie.data.mapper
 
 import kotlinx.coroutines.yield
-import me.alexandervortex.shelfie.data.parser.ext.firstNonBlankAttribute
 import me.alexandervortex.shelfie.domain.model.InlineNode
 import me.alexandervortex.shelfie.domain.model.RichText
 import me.alexandervortex.shelfie.domain.model.TextStyleUIModel
 import org.jsoup.nodes.Element
 import org.jsoup.nodes.Node
 import org.jsoup.nodes.TextNode
+import javax.inject.Inject
 
-internal object InlineMapper {
+class InlineMapper
+@Inject constructor() {
 
-    suspend fun mapRichText(element: Element): RichText? {
+    internal suspend fun mapRichText(
+        element: Element,
+        binaries: Map<String, ByteArray>,
+    ): RichText? {
         return compactInline(
-            mapInlineNodes(element.childNodes(), emptySet(), null)
+            mapInlineNodes(
+                nodes = element.childNodes(),
+                binaries = binaries,
+                marks = emptySet(),
+                link = null,
+            )
         )
     }
 
-    suspend fun mapTitle(element: Element): RichText? {
+    internal suspend fun mapTitle(
+        element: Element,
+        binaries: Map<String, ByteArray>,
+    ): RichText? {
+
         val paragraphs = element.children()
             .filter { it.tagName().equals("p", ignoreCase = true) }
 
-        if (paragraphs.isEmpty()) return mapRichText(element)
+        if (paragraphs.isEmpty()) {
+            return mapRichText(element, binaries)
+        }
 
         val result = mutableListOf<InlineNode>()
+
         paragraphs.forEachIndexed { index, paragraph ->
-            result += mapInlineNodes(paragraph.childNodes(), emptySet(), null)
+
+            result += mapInlineNodes(
+                nodes = paragraph.childNodes(),
+                binaries = binaries,
+                marks = emptySet(),
+                link = null,
+            )
 
             if (index != paragraphs.lastIndex) {
                 result += InlineNode.LineBreak
@@ -37,22 +59,32 @@ internal object InlineMapper {
 
     private suspend fun mapInlineNodes(
         nodes: List<Node>,
+        binaries: Map<String, ByteArray>,
         marks: Set<TextStyleUIModel>,
         link: String?,
     ): List<InlineNode> {
+
         val result = mutableListOf<InlineNode>()
 
         nodes.forEach { node ->
             yield()
             when (node) {
+
                 is TextNode -> {
-                    if (node.text().trim().isNotEmpty()) {
-                        result += mapTextNode(node, marks, link)
-                    }
+                    if (node.text().trim().isNotEmpty()) result += mapTextNode(
+                        node = node,
+                        marks = marks,
+                        link = link,
+                    )
                 }
 
                 is Element -> {
-                    result += mapInlineElement(node, marks, link)
+                    result += mapInlineElement(
+                        element = node,
+                        binaries = binaries,
+                        marks = marks,
+                        link = link,
+                    )
                 }
             }
         }
@@ -60,52 +92,128 @@ internal object InlineMapper {
         return result
     }
 
-    suspend fun mapInlineElement(
+    internal suspend fun mapInlineElement(
         element: Element,
+        binaries: Map<String, ByteArray>,
         marks: Set<TextStyleUIModel>,
         link: String?,
     ): List<InlineNode> {
+
         val tag = element.tagName().lowercase()
-        if (tag == "br") return listOf(InlineNode.LineBreak)
 
-        val mark = when (tag) {
-            "strong", "b" -> TextStyleUIModel.Bold
-            "emphasis", "em", "i" -> TextStyleUIModel.Italic
-            "u" -> TextStyleUIModel.Underline
-            "sub" -> TextStyleUIModel.Sub
-            "sup" -> TextStyleUIModel.Sup
-            "strike", "s", "del" -> TextStyleUIModel.Strikethrough
-            "code", "tt" -> TextStyleUIModel.Monospace
-            else -> null
+        return when (tag) {
+
+            "strong", "b" ->
+                mapInlineNodes(
+                    element.childNodes(),
+                    binaries,
+                    marks + TextStyleUIModel.Bold,
+                    link,
+                )
+
+            "emphasis", "em", "i" ->
+                mapInlineNodes(
+                    element.childNodes(),
+                    binaries,
+                    marks + TextStyleUIModel.Italic,
+                    link,
+                )
+
+            "u" ->
+                mapInlineNodes(
+                    element.childNodes(),
+                    binaries,
+                    marks + TextStyleUIModel.Underline,
+                    link,
+                )
+
+            "sub" ->
+                mapInlineNodes(
+                    element.childNodes(),
+                    binaries,
+                    marks + TextStyleUIModel.Sub,
+                    link,
+                )
+
+            "sup" ->
+                mapInlineNodes(
+                    element.childNodes(),
+                    binaries,
+                    marks + TextStyleUIModel.Sup,
+                    link,
+                )
+
+            "strike", "s", "del" ->
+                mapInlineNodes(
+                    element.childNodes(),
+                    binaries,
+                    marks + TextStyleUIModel.Strikethrough,
+                    link,
+                )
+
+            "code", "tt" ->
+                mapInlineNodes(
+                    element.childNodes(),
+                    binaries,
+                    marks + TextStyleUIModel.Monospace,
+                    link,
+                )
+
+            "a" -> {
+                val href = href(element)
+
+                mapInlineNodes(
+                    nodes = element.childNodes(),
+                    binaries = binaries,
+                    marks = marks,
+                    link = href ?: link,
+                )
+            }
+
+            "br" -> {
+                listOf(InlineNode.LineBreak)
+            }
+
+            else -> {
+                // Unknown inline elements are transparent.
+                // Their children are still preserved.
+                mapInlineNodes(
+                    nodes = element.childNodes(),
+                    binaries = binaries,
+                    marks = marks,
+                    link = link,
+                )
+            }
         }
-
-        val childLink = if (tag == "a") {
-            element.firstNonBlankAttribute("href", "xlink:href", "l:href")
-                .trim()
-                .takeIf { it.isNotEmpty() } ?: link
-        } else {
-            link
-        }
-
-        // Unknown inline elements remain transparent.
-        return mapInlineNodes(
-            nodes = element.childNodes(),
-            marks = mark?.let { marks + it } ?: marks,
-            link = childLink,
-        )
     }
 
-    fun mapTextNode(
+    internal fun mapTextNode(
         node: TextNode,
         marks: Set<TextStyleUIModel>,
         link: String?,
-    ): InlineNode.Text = InlineNode.Text(
-        text = node.text(),
-        marks = marks,
-        link = link,
-    )
+    ): InlineNode.Text {
 
-    fun compactInline(source: List<InlineNode>): RichText? {
+        return InlineNode.Text(
+            text = node.text(),
+            marks = marks,
+            link = link,
+        )
+    }
+
+    private fun href(
+        element: Element,
+    ): String? {
+
+        return element.attr("href")
+            .ifBlank { element.attr("xlink:href") }
+            .ifBlank { element.attr("l:href") }
+            .trim()
+            .takeIf { it.isNotEmpty() }
+    }
+
+    internal fun compactInline(
+        source: List<InlineNode>,
+    ): RichText? {
         if (source.isEmpty()) return null
         val result = mutableListOf<InlineNode>()
 
@@ -120,12 +228,16 @@ internal object InlineMapper {
                 previous.marks == node.marks &&
                 previous.link == node.link
             ) {
-                result[result.lastIndex] = previous.copy(text = previous.text + node.text)
+                result[result.lastIndex] = previous.copy(
+                    text = previous.text + node.text
+                )
             } else {
                 result += node
             }
         }
 
-        return result.takeIf { it.isNotEmpty() }?.let { RichText(parts = it) }
+        return if (result.isNotEmpty()) {
+            RichText(parts = result)
+        } else null
     }
 }
