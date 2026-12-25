@@ -2,7 +2,6 @@ package me.alexandervortex.shelfie.feature.catalogue
 
 import android.content.Intent
 import android.widget.Toast
-import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
@@ -35,11 +34,7 @@ fun CatalogueScreen(
 ) {
     val context = LocalContext.current
     val state by vm.state.collectAsStateWithLifecycle()
-    var pendingRemoval by remember { mutableStateOf<Set<String>?>(null) }
-
-    BackHandler(enabled = state.isRemoveMode) {
-        vm.onIntent(CatalogueIntent.ToggleRemoveMode())
-    }
+    var pendingRemoval by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(Unit) {
         vm.effect.collect { effect ->
@@ -71,21 +66,13 @@ fun CatalogueScreen(
     CatalogueContent(
         state = state,
         onBookOpen = { nav.navigate(MediaViewerRoute(it.data.id).route) },
-        onToggleBookCheck = { vm.onIntent(CatalogueIntent.ToggleBookCheck(it.data.id)) },
-        onToggleRemoveMode = { vm.onIntent(CatalogueIntent.ToggleRemoveMode(it.data.id)) },
         onAddClick = { picker.launch(arrayOf("text/*", "application/*")) },
-        onDeleteClick = {
-            pendingRemoval = state.books
-                .filterIsInstance<CatalogueItemUIModel.Model>()
-                .filter { it.isChecked }
-                .map { it.data.id }
-                .toSet()
-        },
+        onBookRemove = { pendingRemoval = it },
         updateClick = { vm.onIntent(CatalogueIntent.ClickUpdate) },
     )
 
-    val idsToRemove = pendingRemoval
-    if (idsToRemove != null) {
+    val bookId = pendingRemoval
+    if (bookId != null) {
         Dialog(onDismissRequest = { pendingRemoval = null }) {
             ConfirmationUI(
                 title = stringResource(R.string.catalogue_remove_title),
@@ -94,7 +81,7 @@ fun CatalogueScreen(
                 declineText = stringResource(R.string.catalogue_remove_no),
                 onApprove = {
                     pendingRemoval = null
-                    vm.onIntent(CatalogueIntent.RemoveBooks(idsToRemove))
+                    vm.onIntent(CatalogueIntent.RemoveBook(bookId))
                 },
                 onDecline = { pendingRemoval = null }
             )
@@ -108,7 +95,7 @@ private fun PreviewCatalogue() {
     CombinedPreviews {
         val books: List<CatalogueItemUIModel> = getTitles().map { title ->
             CatalogueItemUIModel.Model(
-                false, CatalogueItemModel(
+                CatalogueItemModel(
                     id = "",
                     localPath = "",
                     title = title.first(),
