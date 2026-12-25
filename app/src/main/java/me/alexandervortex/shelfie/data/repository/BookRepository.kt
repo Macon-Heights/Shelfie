@@ -30,7 +30,7 @@ class BookRepository
 
     suspend fun previewBook(uri: Uri): PreviewBookModel? {
         return zipHelper.processUriContent(uri, supportedBooks) { stream, extension ->
-            parser.bookParser(stream, extension)?.titleInfo
+            parser.bookParser(stream, extension, includeGallery = true)?.titleInfo
         }
     }
 

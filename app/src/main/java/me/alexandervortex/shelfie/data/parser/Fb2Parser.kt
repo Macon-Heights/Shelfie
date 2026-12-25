@@ -1,20 +1,19 @@
 package me.alexandervortex.shelfie.data.parser
 
+import me.alexandervortex.shelfie.data.parser.ext.firstNonBlankAttribute
 import me.alexandervortex.shelfie.data.parser.ext.getBinaries
 import me.alexandervortex.shelfie.data.parser.ext.getBody
 import me.alexandervortex.shelfie.data.parser.ext.getTitleInfo
+import me.alexandervortex.shelfie.data.parser.ext.parseXml
+import me.alexandervortex.shelfie.data.parser.ext.toGallery
 import me.alexandervortex.shelfie.data.mapper.ElementMapper
 import me.alexandervortex.shelfie.data.mapper.PreviewBookMapper
 import me.alexandervortex.shelfie.domain.model.ByteImageModel
 import me.alexandervortex.shelfie.domain.model.ParsedBookModel
-import org.jsoup.Jsoup
 import org.jsoup.nodes.Document
 import org.jsoup.nodes.Element
-import org.jsoup.parser.Parser
 import java.io.InputStream
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
@@ -25,15 +24,11 @@ class Fb2Parser
 ) {
 
     suspend fun parse(
-        inputStream: InputStream
-    ): ParsedBookModel = coroutineScope {
+        inputStream: InputStream,
+        includeGallery: Boolean = false,
+    ): ParsedBookModel {
         val doc: Document = withContext(Dispatchers.IO) {
-            Jsoup.parse(
-                inputStream,
-                null,
-                "",
-                Parser.xmlParser()
-            )
+            inputStream.parseXml()
         }
 
         val body = doc.getBody()
@@ -42,22 +37,15 @@ class Fb2Parser
 
         val coverImage = getCoverImage(titleInfo, binaries)
 
-        val titleInfoModelDeferred = async {
-            previewBookMapper.map(
-                titleInfo = titleInfo,
-                coverImage = coverImage,
-                gallery = emptyList(),
-            )
-        }
-
-        val document = elementMapper.map(
-            root = body,
-            binaries = binaries,
+        val preview = previewBookMapper.map(
+            titleInfo = titleInfo,
+            coverImage = coverImage,
+            gallery = if (includeGallery) binaries.toGallery() else emptyList(),
         )
 
-        ParsedBookModel(
-            titleInfo = titleInfoModelDeferred.await(),
-            document = document,
+        return ParsedBookModel(
+            titleInfo = preview,
+            document = elementMapper.map(root = body, binaries = binaries),
         )
     }
 
@@ -70,9 +58,7 @@ class Fb2Parser
             ?: titleInfo?.selectFirst("coverpage image")
 
         val ref = coverImageElement
-            ?.attr("xlink:href")
-            ?.ifBlank { coverImageElement.attr("l:href") }
-            ?.ifBlank { coverImageElement.attr("href") }
+            ?.firstNonBlankAttribute("xlink:href", "l:href", "href")
             ?.removePrefix("#")
             ?.trim()
             .orEmpty()
