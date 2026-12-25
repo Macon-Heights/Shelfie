@@ -52,7 +52,7 @@ class CatalogueViewModel
         when (intent) {
             is CatalogueIntent.ToggleRemoveMode -> toggleRemoveMode(intent.id)
             is CatalogueIntent.ToggleBookCheck -> toggleBookCheck(intent.id)
-            is CatalogueIntent.RemoveChecked -> removeChecked()
+            is CatalogueIntent.RemoveBooks -> removeBooks(intent.ids)
             is CatalogueIntent.ClickUpdate -> {
                 approveUpdate()
             }
@@ -96,18 +96,18 @@ class CatalogueViewModel
         }
     }
 
-    private fun removeChecked() = viewModelScope.launch {
-        val checkedBooks = _state.value.books
-                .filterIsInstance<CatalogueItemUIModel.Model>()
-                .filter { it.isChecked }
-                .map { it.data }
-        if (checkedBooks.isEmpty()) {
+    private fun removeBooks(ids: Set<String>) = viewModelScope.launch {
+        val booksToRemove = _state.value.books
+            .filterIsInstance<CatalogueItemUIModel.Model>()
+            .filter { it.data.id in ids }
+            .map { it.data }
+        if (booksToRemove.isEmpty()) {
             _effect.emit(CatalogueEffect.ShowToast("Nothing selected"))
             return@launch
         }
 
-        repository.removeCatalogueItems(checkedBooks)
-        _effect.emit(CatalogueEffect.ShowToast("Removed ${checkedBooks.size} books"))
+        repository.removeCatalogueItems(booksToRemove)
+        _effect.emit(CatalogueEffect.ShowToast("Removed ${booksToRemove.size} books"))
         _state.update { it.copy(isRemoveMode = false) }
     }
 }

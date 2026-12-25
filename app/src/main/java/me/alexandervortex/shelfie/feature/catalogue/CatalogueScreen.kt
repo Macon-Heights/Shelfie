@@ -35,7 +35,7 @@ fun CatalogueScreen(
 ) {
     val context = LocalContext.current
     val state by vm.state.collectAsStateWithLifecycle()
-    var showRemoveConfirmation by remember { mutableStateOf(false) }
+    var pendingRemoval by remember { mutableStateOf<Set<String>?>(null) }
 
     BackHandler(enabled = state.isRemoveMode) {
         vm.onIntent(CatalogueIntent.ToggleRemoveMode())
@@ -74,22 +74,29 @@ fun CatalogueScreen(
         onToggleBookCheck = { vm.onIntent(CatalogueIntent.ToggleBookCheck(it.data.id)) },
         onToggleRemoveMode = { vm.onIntent(CatalogueIntent.ToggleRemoveMode(it.data.id)) },
         onAddClick = { picker.launch(arrayOf("text/*", "application/*")) },
-        onDeleteClick = { showRemoveConfirmation = true },
+        onDeleteClick = {
+            pendingRemoval = state.books
+                .filterIsInstance<CatalogueItemUIModel.Model>()
+                .filter { it.isChecked }
+                .map { it.data.id }
+                .toSet()
+        },
         updateClick = { vm.onIntent(CatalogueIntent.ClickUpdate) },
     )
 
-    if (showRemoveConfirmation) {
-        Dialog(onDismissRequest = { showRemoveConfirmation = false }) {
+    val idsToRemove = pendingRemoval
+    if (idsToRemove != null) {
+        Dialog(onDismissRequest = { pendingRemoval = null }) {
             ConfirmationUI(
                 title = stringResource(R.string.catalogue_remove_title),
                 subtitle = stringResource(R.string.catalogue_remove_subtitle),
                 approveText = stringResource(R.string.catalogue_remove_yes),
                 declineText = stringResource(R.string.catalogue_remove_no),
                 onApprove = {
-                    showRemoveConfirmation = false
-                    vm.onIntent(CatalogueIntent.RemoveChecked)
+                    pendingRemoval = null
+                    vm.onIntent(CatalogueIntent.RemoveBooks(idsToRemove))
                 },
-                onDecline = { showRemoveConfirmation = false }
+                onDecline = { pendingRemoval = null }
             )
         }
     }
