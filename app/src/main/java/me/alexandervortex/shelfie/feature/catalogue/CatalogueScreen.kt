@@ -8,9 +8,15 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
+import me.alexandervortex.shelfie.R
 import me.alexandervortex.shelfie.feature.catalogue.mvi.CatalogueEffect
 import me.alexandervortex.shelfie.feature.catalogue.mvi.CatalogueIntent
 import me.alexandervortex.shelfie.feature.catalogue.mvi.CatalogueState
@@ -18,6 +24,7 @@ import me.alexandervortex.shelfie.app.navigation.AddBookRoute
 import me.alexandervortex.shelfie.app.navigation.MediaViewerRoute
 import me.alexandervortex.shelfie.domain.model.CatalogueItemModel
 import me.alexandervortex.shelfie.feature.catalogue.model.CatalogueItemUIModel
+import me.alexandervortex.shelfie.core.ui.component.ConfirmationUI
 import me.alexandervortex.shelfie.core.ui.preview.BookPreviewFactory.getTitles
 import me.alexandervortex.shelfie.core.ui.preview.CombinedPreviews
 
@@ -28,6 +35,7 @@ fun CatalogueScreen(
 ) {
     val context = LocalContext.current
     val state by vm.state.collectAsStateWithLifecycle()
+    var showRemoveConfirmation by remember { mutableStateOf(false) }
 
     BackHandler(enabled = state.isRemoveMode) {
         vm.onIntent(CatalogueIntent.ToggleRemoveMode())
@@ -66,10 +74,25 @@ fun CatalogueScreen(
         onToggleBookCheck = { vm.onIntent(CatalogueIntent.ToggleBookCheck(it.data.id)) },
         onToggleRemoveMode = { vm.onIntent(CatalogueIntent.ToggleRemoveMode(it.data.id)) },
         onAddClick = { picker.launch(arrayOf("text/*", "application/*")) },
-        onDeleteClick = { vm.onIntent(CatalogueIntent.RemoveChecked) },
-        onTogglePopup = { vm.onIntent(CatalogueIntent.TogglePopup(it)) },
+        onDeleteClick = { showRemoveConfirmation = true },
         updateClick = { vm.onIntent(CatalogueIntent.ClickUpdate) },
     )
+
+    if (showRemoveConfirmation) {
+        Dialog(onDismissRequest = { showRemoveConfirmation = false }) {
+            ConfirmationUI(
+                title = stringResource(R.string.catalogue_remove_title),
+                subtitle = stringResource(R.string.catalogue_remove_subtitle),
+                approveText = stringResource(R.string.catalogue_remove_yes),
+                declineText = stringResource(R.string.catalogue_remove_no),
+                onApprove = {
+                    showRemoveConfirmation = false
+                    vm.onIntent(CatalogueIntent.RemoveChecked)
+                },
+                onDecline = { showRemoveConfirmation = false }
+            )
+        }
+    }
 }
 
 @Composable
@@ -87,7 +110,7 @@ private fun PreviewCatalogue() {
                 )
             )
         }
-        val state = CatalogueState(false, false, books = books)
+        val state = CatalogueState(books = books)
         CatalogueContent(state)
     }
 }
