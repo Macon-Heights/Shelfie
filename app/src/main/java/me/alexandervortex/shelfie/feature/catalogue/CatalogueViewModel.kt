@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import me.alexandervortex.shelfie.BuildConfig
 import me.alexandervortex.shelfie.data.repository.BookRepository
 import me.alexandervortex.shelfie.feature.catalogue.mvi.CatalogueEffect
 import me.alexandervortex.shelfie.feature.catalogue.mvi.CatalogueIntent
@@ -58,7 +59,7 @@ class CatalogueViewModel
     }
 
     private suspend fun checkForUpdates() {
-        val update = updateRepository.getAvailableUpdate()
+        val update = updateRepository.getAvailableUpdate(BuildConfig.VERSION_NAME)
         if (update != null) {
             _state.update { it.copy(pendingUpdate = update) }
         }
