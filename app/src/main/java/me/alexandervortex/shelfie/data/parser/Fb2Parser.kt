@@ -47,6 +47,7 @@ class Fb2Parser
         val body = requireNotNull(doc.getBody()) { "FB2 body not found" }
         val titleInfo = doc.getTitleInfo()
         val binaries = doc.getBinaries()
+        val footnotes = footnoteMapper.mapFb2(doc)
 
         val coverImage = getCoverImage(titleInfo, binaries)
 
@@ -61,11 +62,12 @@ class Fb2Parser
         val document = elementMapper.map(
             root = body,
             binaries = binaries,
+            footnotes = footnotes,
         )
 
         ParsedBookModel(
             titleInfo = titleInfoModelDeferred.await(),
-            document = document.copy(footnotes = footnoteMapper.mapFb2(doc)),
+            document = document,
         )
     }
 

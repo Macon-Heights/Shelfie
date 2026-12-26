@@ -6,6 +6,7 @@ import kotlinx.coroutines.yield
 import me.alexandervortex.shelfie.domain.model.BookDocument
 import me.alexandervortex.shelfie.domain.model.BookNode
 import me.alexandervortex.shelfie.domain.model.ByteImageModel
+import me.alexandervortex.shelfie.domain.model.Footnote
 import me.alexandervortex.shelfie.domain.model.GroupKind
 import me.alexandervortex.shelfie.domain.model.InlineNode
 import org.jsoup.nodes.Element
@@ -21,9 +22,10 @@ class ElementMapper
     suspend fun map(
         root: Element?,
         binaries: Map<String, ByteArray>,
+        footnotes: Map<String, Footnote> = emptyMap(),
     ): BookDocument = withContext(Dispatchers.Default) {
         if (root == null) {
-            return@withContext BookDocument(emptyList())
+            return@withContext BookDocument(emptyList(), footnotes)
         }
 
         BookDocument(
@@ -31,7 +33,8 @@ class ElementMapper
                 nodes = root.childNodes(),
                 binaries = binaries,
                 parentPath = "root",
-            )
+            ),
+            footnotes = footnotes,
         )
     }
 
