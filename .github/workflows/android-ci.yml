@@ -4,10 +4,6 @@ on:
   pull_request:
     branches:
       - main
-  push:
-    branches:
-      - main
-  workflow_dispatch:
 
 permissions:
   contents: read
@@ -42,26 +38,6 @@ jobs:
 
       - name: Build debug APKs and run unit tests
         run: ./gradlew --no-daemon --stacktrace :app:assembleGithubDebug :app:testGithubDebugUnitTest :app:assemblePlayStoreDebug :app:testPlayStoreDebugUnitTest
-
-      - name: Build GitHub release APK (unsigned)
-        if: github.event_name != 'pull_request'
-        run: ./gradlew --no-daemon --stacktrace :app:assembleGithubRelease
-
-      - name: Upload GitHub debug APK
-        if: github.event_name != 'pull_request'
-        uses: actions/upload-artifact@v4
-        with:
-          name: shelfie-github-debug
-          path: app/build/outputs/apk/github/debug/*.apk
-          if-no-files-found: error
-
-      - name: Upload unsigned GitHub release APK
-        if: github.event_name != 'pull_request'
-        uses: actions/upload-artifact@v4
-        with:
-          name: shelfie-github-release-unsigned
-          path: app/build/outputs/apk/github/release/*.apk
-          if-no-files-found: error
 
       - name: Publish unit test reports on failure
         if: failure()
