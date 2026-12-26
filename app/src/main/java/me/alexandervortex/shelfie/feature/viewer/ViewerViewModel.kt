@@ -55,7 +55,6 @@ class ViewerViewModel
             is ViewerIntent.TogglePlayPause -> togglePlayPause(intent.index)
             is ViewerIntent.SaveReadingPosition -> saveReadingPosition(intent.id, intent.position)
 
-            ViewerIntent.Next -> service?.clickNext()
             ViewerIntent.Sections -> _state.update { it.copy(isSectionsVisible = !it.isSectionsVisible) }
             ViewerIntent.ToggleTimer -> service?.clickTimer()
             ViewerIntent.ToggleSpeed -> service?.clickSpeed()

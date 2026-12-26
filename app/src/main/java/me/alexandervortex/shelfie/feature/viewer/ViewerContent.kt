@@ -134,7 +134,6 @@ fun ViewerContent(
             timerAction = { onIntent(ViewerIntent.ToggleTimer) },
             speedAction = { onIntent(ViewerIntent.ToggleSpeed) },
             sectionsAction = { onIntent(ViewerIntent.Sections) },
-            nextAction = { onIntent(ViewerIntent.Next) }
         )
         val color = getColors().primary
 
