@@ -32,11 +32,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -123,8 +120,8 @@ fun PlayerUI(
                 ) {
                     val playPauseIcon = if (state.isPlaying) IC_PLAYER_PAUSE else IC_PLAYER_PLAY
 
-                    PlayerIconButton(IC_PLAYER_SECTIONS, contentDescription = stringResource(R.string.chapters_title), onClick = sectionsAction)
-                    TimerButton(state.timerDeadlineElapsedRealtime, onClick = timerAction)
+                    ButtonWithLabel(IC_PLAYER_SECTIONS, contentDescription = stringResource(R.string.chapters_title)) { sectionsAction.invoke() }
+                    TimerButton(state.timerDeadlineElapsedRealtime, state.timer.text, timerAction)
                     ButtonUI(
                         modifierAfter = Modifier
                             .size(BUTTON_BIG.dp)
@@ -137,8 +134,8 @@ fun PlayerUI(
                             )
                         }
                     )
-                    PlayerIconButton(IC_PLAYER_SPEED, state.speed.text, onClick = speedAction)
-                    PlayerIconButton(IC_SETTINGS, contentDescription = stringResource(R.string.settings_title), onClick = settingsAction)
+                    ButtonWithLabel(IC_PLAYER_SPEED, state.speed.text) { speedAction.invoke() }
+                    ButtonWithLabel(IC_SETTINGS, contentDescription = stringResource(R.string.settings_title)) { settingsAction.invoke() }
                 }
                 ProgressUI(index, elements)
                 Spacer(Modifier.size(8.dp))
@@ -148,38 +145,27 @@ fun PlayerUI(
 }
 
 @Composable
-private fun TimerButton(deadline: Long?, onClick: () -> Unit) {
-    var now by remember(deadline) { mutableLongStateOf(SystemClock.elapsedRealtime()) }
+private fun TimerButton(deadline: Long?, label: String, onClick: () -> Unit) {
+    var remaining by remember(deadline) {
+        mutableLongStateOf(deadline?.minus(SystemClock.elapsedRealtime()) ?: 0L)
+    }
     LaunchedEffect(deadline) {
         if (deadline == null) return@LaunchedEffect
         while (true) {
-            now = SystemClock.elapsedRealtime()
-            val remaining = deadline - now
+            remaining = deadline - SystemClock.elapsedRealtime()
             if (remaining <= 0L) break
             delay((remaining % 1_000L).takeIf { it > 0L } ?: 1_000L)
         }
     }
-
-    val description = stringResource(R.string.player_timer)
-    PlayerButton(onClick = onClick) { color ->
-        if (deadline == null) {
-            Icon(IC_PLAYER_TIMER, contentDescription = description, tint = color)
-        } else {
-            val remainingText = formatTimerRemaining(deadline - now)
-            Text(
-                text = remainingText,
-                modifier = Modifier.semantics { contentDescription = "$description: $remainingText" },
-                color = color,
-                fontSize = 11.sp,
-                maxLines = 1,
-                softWrap = false,
-            )
-        }
-    }
+    ButtonWithLabel(
+        IC_PLAYER_TIMER,
+        text = if (deadline == null) label else formatTimerRemaining(remaining),
+        playPauseAction = onClick,
+    )
 }
 
 internal fun formatTimerRemaining(remainingMillis: Long): String {
-    val seconds = remainingMillis.coerceAtLeast(0L).let { (it + 999L) / 1_000L }
+    val seconds = (remainingMillis.coerceAtLeast(0L) + 999L) / 1_000L
     val hours = seconds / 3_600L
     val minutes = (seconds / 60L) % 60L
     val remainder = seconds % 60L
@@ -192,41 +178,34 @@ internal fun formatTimerRemaining(remainingMillis: Long): String {
 }
 
 @Composable
-private fun PlayerIconButton(
-    icon: ImageVector,
-    label: String? = null,
+private fun ButtonWithLabel(
+    playPauseIcon: ImageVector,
+    text: String? = null,
     contentDescription: String? = null,
-    onClick: () -> Unit,
+    playPauseAction: () -> Unit,
 ) {
-    PlayerButton(label = label, onClick = onClick) { color ->
-        Icon(
-            imageVector = icon,
-            contentDescription = contentDescription,
-            tint = color,
-        )
-    }
-}
-
-@Composable
-private fun PlayerButton(
-    label: String? = null,
-    onClick: () -> Unit,
-    content: @Composable (Color) -> Unit,
-) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
         ButtonUI(
             containerColor = getColors().secondary,
             contentColor = getColors().onSecondary,
             modifierAfter = Modifier
                 .size(BUTTON_SMALL.dp)
-                .clickable(onClick = onClick),
-            content = content,
+                .clickable { playPauseAction.invoke() },
+            content = {
+                Icon(
+                    imageVector = playPauseIcon,
+                    contentDescription = contentDescription,
+                    tint = it
+                )
+            }
         )
-        if (!label.isNullOrEmpty()) {
+        if (text.isNullOrEmpty().not()) {
             Spacer(Modifier.size(8.dp))
             Text(
                 color = getColors().onSurfaceVariant,
-                text = label, fontSize = 14.sp, lineHeight = 14.sp
+                text = text.orEmpty(), fontSize = 14.sp, lineHeight = 14.sp
             )
             Spacer(Modifier.size(8.dp))
         }
@@ -246,7 +225,6 @@ fun MediaViewerPreview2() {
                         title = "Frankenstein",
                         speed = SpeechRateValue.FAST,
                         timer = TimerValue.MIN_20,
-                        timerDeadlineElapsedRealtime = SystemClock.elapsedRealtime() + 20 * 60_000L,
                         position = SpeechPosition(index = 3),
                     ),
             ),
