@@ -37,4 +37,6 @@
     <string name="chapters_empty">В этой книге не найдено глав.</string>
     <string name="chapters_hint">Выберите главу, чтобы продолжить чтение.</string>
     <string name="chapters_pause_playback">Приостановите озвучивание для перехода к главе.</string>
+    <string name="footnote_title">Сноска</string>
+    <string name="footnote_close">Закрыть</string>
 </resources>
