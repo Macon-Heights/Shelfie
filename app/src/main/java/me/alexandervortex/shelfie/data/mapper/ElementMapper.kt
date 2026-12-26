@@ -132,7 +132,9 @@ class ElementMapper
                 }
             }
 
-            isType("title") && !tag.startsWith("h") -> {
+            // An EPUB title wrapper may contain several real headings.
+            isType("title") && !tag.startsWith("h") &&
+                    element.selectFirst("h1, h2, h3, h4, h5, h6") == null -> {
                 inlineMapper.mapTitle(element, binaries)?.let {
                     BookNode.Heading(
                         id = id,
