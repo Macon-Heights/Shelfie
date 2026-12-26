@@ -8,6 +8,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
 import me.alexandervortex.shelfie.core.ui.ext.getColors
 import me.alexandervortex.shelfie.core.ui.preview.BookPreviewFactory.getTitles
@@ -20,6 +21,8 @@ fun TitleUI(
     modifier: Modifier = Modifier,
     text: AnnotatedString?,
     size: Int = 64,
+    letterSpacing: TextUnit = spacing.sp,
+    lineHeight: TextUnit = size.sp,
 ) {
     text?.let {
         Text(
@@ -28,8 +31,8 @@ fun TitleUI(
             text = text,
             modifier = modifier.fillMaxWidth(),
             fontSize = size.sp,
-            lineHeight = size.sp,
-            letterSpacing = spacing.sp,
+            lineHeight = lineHeight,
+            letterSpacing = letterSpacing,
             fontWeight = FontWeight.Thin,
         )
     }

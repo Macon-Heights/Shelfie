@@ -26,6 +26,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
@@ -67,6 +68,7 @@ fun PlayerUI(
     speedAction: () -> Unit,
     sectionsAction: () -> Unit,
     nextAction: () -> Unit,
+    onHeaderHeightChanged: (Int) -> Unit,
 ) {
 
     Column(Modifier.fillMaxSize()) {
@@ -78,6 +80,7 @@ fun PlayerUI(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .onSizeChanged { onHeaderHeightChanged(it.height) }
                     .clipNShadow(SHAPE_BOTTOM_L)
                     .background(getColors().surfaceVariant)
                     .padding(bottom = 12.dp)

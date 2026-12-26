@@ -13,6 +13,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -22,11 +25,15 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import kotlinx.coroutines.launch
@@ -58,7 +65,12 @@ fun ViewerContent(
     onSettingsClick: () -> Unit,
 ) {
     val book = state.book
-    val padding = LocalAppSettings.padding.current
+    val padding = LocalAppSettings.padding.current.dp
+    var headerHeightPx by remember { mutableIntStateOf(0) }
+    val safeTop = WindowInsets.safeDrawing.asPaddingValues().calculateTopPadding()
+    val headerHeight = with(LocalDensity.current) { headerHeightPx.toDp() }
+    val menuPadding = if (state.isMenuVisible) maxOf(safeTop, headerHeight) else safeTop
+    val topPadding = padding + menuPadding
     val scope = rememberCoroutineScope()
     val readingPosition = remember(listState) {
         derivedStateOf { listState.readingPosition() }
@@ -71,7 +83,12 @@ fun ViewerContent(
             userScrollEnabled = !state.serviceState.isPlaying,
             state = listState,
             horizontalAlignment = Alignment.Start,
-            contentPadding = PaddingValues(padding.dp),
+            contentPadding = PaddingValues(
+                start = padding,
+                top = topPadding,
+                end = padding,
+                bottom = padding,
+            ),
             modifier = Modifier
                 .fillMaxSize()
                 .animateContentSize(tween())
@@ -115,7 +132,8 @@ fun ViewerContent(
             timerAction = { onIntent(ViewerIntent.ToggleTimer) },
             speedAction = { onIntent(ViewerIntent.ToggleSpeed) },
             sectionsAction = { onIntent(ViewerIntent.Sections) },
-            nextAction = { onIntent(ViewerIntent.Next) }
+            nextAction = { onIntent(ViewerIntent.Next) },
+            onHeaderHeightChanged = { headerHeightPx = it }
         )
         if (BuildConfig.DEBUG && book?.id?.isNotBlank() == true) {
             Column(
