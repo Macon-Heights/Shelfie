@@ -61,7 +61,7 @@ class ViewerUIFactory
                             } else {
                                 node.marks
                             }
-                            StyledText(marks, node.text)
+                            StyledText(marks, node.text, footnote = node.footnote)
                         }
 
                         InlineNode.LineBreak -> StyledText(emptySet(), "\n")
@@ -78,7 +78,7 @@ class ViewerUIFactory
                 content = UI.ComplexText(
                     parts = node.content.parts.mapNotNull { inline ->
                         (inline as? InlineNode.Text)?.let {
-                            StyledText(it.marks, it.text)
+                            StyledText(it.marks, it.text, footnote = it.footnote)
                         }
                     }
                 )
@@ -93,7 +93,7 @@ class ViewerUIFactory
                 content = UI.ComplexText(
                     parts = rich.parts.mapNotNull { inline ->
                         (inline as? InlineNode.Text)?.let {
-                            StyledText(it.marks, it.text)
+                            StyledText(it.marks, it.text, footnote = it.footnote)
                         }
                     }
                 )
