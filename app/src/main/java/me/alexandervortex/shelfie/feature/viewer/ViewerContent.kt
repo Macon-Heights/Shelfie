@@ -25,6 +25,9 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
@@ -45,6 +48,7 @@ import me.alexandervortex.shelfie.feature.settings.LocalAppSettings
 import me.alexandervortex.shelfie.feature.settings.SettingsScreen
 import me.alexandervortex.shelfie.feature.settings.SettingsViewModel
 import me.alexandervortex.shelfie.feature.viewer.component.ComponentUI
+import me.alexandervortex.shelfie.feature.viewer.component.FootnoteSheet
 import me.alexandervortex.shelfie.feature.viewer.component.PlayerUI
 import me.alexandervortex.shelfie.feature.viewer.component.SectionsUI
 import me.alexandervortex.shelfie.feature.viewer.model.UI
@@ -63,6 +67,7 @@ fun ViewerContent(
     onSettingsClick: () -> Unit,
 ) {
     val book = state.book
+    var selectedFootnote by remember(book?.id) { mutableStateOf<String?>(null) }
     val padding = LocalAppSettings.padding.current.dp
     val safeTop = WindowInsets.safeDrawing.asPaddingValues().calculateTopPadding()
     val scope = rememberCoroutineScope()
@@ -110,7 +115,9 @@ fun ViewerContent(
                             .animateItem(placementSpec = tween()),
                         element = animated,
                         isCurrentElement = isCurrentElement,
-                        partIndex = state.serviceState.position.partIndex
+                        partIndex = state.serviceState.position.partIndex,
+                        footnotes = book?.footnotes.orEmpty(),
+                        onFootnoteClick = { selectedFootnote = it }
                     )
                 }
             }
@@ -139,6 +146,10 @@ fun ViewerContent(
                 Spacer(Modifier.fillMaxWidth().height(1.dp).background(getColors().onBackground))
             }
         }
+    }
+
+    selectedFootnote?.let { note ->
+        FootnoteSheet(text = note, onDismiss = { selectedFootnote = null })
     }
 
     if (state.isSettingsVisible) {

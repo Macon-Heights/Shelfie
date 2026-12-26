@@ -22,6 +22,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
@@ -29,6 +32,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import me.alexandervortex.shelfie.core.ui.ext.getColors
+import me.alexandervortex.shelfie.domain.model.TextStyleUIModel
 import me.alexandervortex.shelfie.feature.settings.LocalAppSettings
 import me.alexandervortex.shelfie.core.ui.component.ImageUI
 import me.alexandervortex.shelfie.core.ui.component.TitleUI
@@ -44,6 +48,8 @@ fun ComponentUI(
     element: UI,
     isCurrentElement: Boolean,
     partIndex: Int,
+    footnotes: Map<String, String> = emptyMap(),
+    onFootnoteClick: (String) -> Unit = {},
 ) {
     val animatedColor by rememberInfiniteTransition(label = "skeleton").animateColor(
         initialValue = getColors().surfaceVariant,
@@ -68,13 +74,13 @@ fun ComponentUI(
                 modifier = modifier
                     .fillMaxWidth()
                     .padding(vertical = 16.dp),
-                text = getStyledText(element.content, isCurrentElement, partIndex)
+                text = getStyledText(element.content, isCurrentElement, partIndex, footnotes, onFootnoteClick)
             )
         }
 
         is UI.ComplexText -> {
             Text(
-                text = getStyledText(element, isCurrentElement, partIndex),
+                text = getStyledText(element, isCurrentElement, partIndex, footnotes, onFootnoteClick),
                 fontSize = fontSize.sp,
                 lineHeight = (fontSize * (1 + lineHeight)).sp,
                 modifier = modifier.padding(bottom = if (element.isCompact) 4.dp else 32.dp)
@@ -131,7 +137,9 @@ fun ComponentUI(
 fun getStyledText(
     element: UI.ComplexText,
     isCurrentElement: Boolean,
-    partIndex: Int
+    partIndex: Int,
+    footnotes: Map<String, String> = emptyMap(),
+    onFootnoteClick: (String) -> Unit = {},
 ): AnnotatedString {
     val linkColor = getColors().primary
     val onBackground = getColors().onBackground
@@ -145,7 +153,9 @@ fun getStyledText(
         linkColor,
         onBackground,
         onPrimaryContainer,
-        primaryContainer
+        primaryContainer,
+        footnotes,
+        onFootnoteClick,
     ) {
         buildAnnotatedString {
             element.parts.forEachIndexed { wordIndex, word ->
@@ -164,7 +174,21 @@ fun getStyledText(
                     )
                 )
 
-                withStyle(span) { append(word.text) }
+                val href = word.styles.filterIsInstance<TextStyleUIModel.Link>().firstOrNull()?.href
+                val note = href?.let { footnotes[it] }
+                withStyle(span) {
+                    if (href != null && note != null) {
+                        withLink(
+                            LinkAnnotation.Clickable(
+                                tag = href,
+                                styles = TextLinkStyles(style = SpanStyle(color = linkColor)),
+                                linkInteractionListener = { onFootnoteClick(note) }
+                            )
+                        ) { append(word.text) }
+                    } else {
+                        append(word.text)
+                    }
+                }
             }
         }
     }

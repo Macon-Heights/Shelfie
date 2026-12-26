@@ -24,6 +24,7 @@ class ViewerUIFactory
                 localPath = model.localPath,
                 titleInfo = model.book.titleInfo,
                 elements = elements,
+                footnotes = model.book.document.footnotes,
                 readingPosition = model.progress.position.within(
                     elements.size
                 )
@@ -55,20 +56,22 @@ class ViewerUIFactory
             UI.ComplexText(
                 parts = content.parts.mapNotNull { node ->
                     when (node) {
-                        is InlineNode.Text -> {
-                            val marks = if (node.link != null) {
-                                node.marks + TextStyleUIModel.Link(node.link)
-                            } else {
-                                node.marks
-                            }
-                            StyledText(marks, node.text)
-                        }
+                        is InlineNode.Text -> mapInlineText(node)
 
                         InlineNode.LineBreak -> StyledText(emptySet(), "\n")
                     }
                 }
             )
         )
+    }
+
+    private fun mapInlineText(node: InlineNode.Text): StyledText {
+        val marks = if (node.link != null) {
+            node.marks + TextStyleUIModel.Link(node.link)
+        } else {
+            node.marks
+        }
+        return StyledText(marks, node.text)
     }
 
     private fun mapHeading(node: BookNode.Heading): List<UI> {
@@ -78,7 +81,7 @@ class ViewerUIFactory
                 content = UI.ComplexText(
                     parts = node.content.parts.mapNotNull { inline ->
                         (inline as? InlineNode.Text)?.let {
-                            StyledText(it.marks, it.text)
+                            mapInlineText(it)
                         }
                     }
                 )
@@ -93,7 +96,7 @@ class ViewerUIFactory
                 content = UI.ComplexText(
                     parts = rich.parts.mapNotNull { inline ->
                         (inline as? InlineNode.Text)?.let {
-                            StyledText(it.marks, it.text)
+                            mapInlineText(it)
                         }
                     }
                 )
