@@ -128,10 +128,14 @@ class TtsController(
         val elements = model.elements
         if (currentIndex >= elements.size) return stopSpeaking()
 
-        val textUi = elements[currentIndex] as? UI.ComplexText ?: run {
-            currentIndex++
-            savePosition()
-            return speakNext()
+        val textUi = when (val element = elements[currentIndex]) {
+            is UI.ComplexText -> element
+            is UI.Heading -> element.content
+            else -> {
+                currentIndex++
+                savePosition()
+                return speakNext()
+            }
         }
 
         val parts = textUi.parts
