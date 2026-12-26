@@ -66,7 +66,8 @@ fun ComponentUI(
                 letterSpacing = 0.sp,
                 lineHeight = (headingSize * 1.2f).sp,
                 modifier = modifier
-                    .fillMaxWidth(),
+                    .fillMaxWidth()
+                    .padding(vertical = 16.dp),
                 text = getStyledText(element.content, isCurrentElement, partIndex)
             )
         }
@@ -76,14 +77,15 @@ fun ComponentUI(
                 text = getStyledText(element, isCurrentElement, partIndex),
                 fontSize = fontSize.sp,
                 lineHeight = (fontSize * (1 + lineHeight)).sp,
-                modifier = modifier.padding(bottom = 32.dp)
+                modifier = modifier.padding(bottom = if (element.isCompact) 4.dp else 32.dp)
             )
         }
 
         is UI.Image -> {
             ImageUI(
                 modifier = Modifier
-                    .fillMaxWidth(),
+                    .fillMaxWidth()
+                    .padding(vertical = 16.dp),
                 model = element.image
             )
         }
