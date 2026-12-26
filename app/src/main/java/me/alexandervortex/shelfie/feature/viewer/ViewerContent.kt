@@ -25,15 +25,11 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import kotlinx.coroutines.launch
@@ -57,6 +53,8 @@ import me.alexandervortex.shelfie.feature.viewer.mvi.ViewerState
 import me.alexandervortex.shelfie.feature.viewer.preview.ViewerPreviewData.getBookDocument
 import me.alexandervortex.shelfie.feature.viewer.preview.getTitleInfo
 
+private const val PLAYER_HEADER_PADDING = 80
+
 @Composable
 fun ViewerContent(
     state: ViewerState,
@@ -66,11 +64,7 @@ fun ViewerContent(
 ) {
     val book = state.book
     val padding = LocalAppSettings.padding.current.dp
-    var headerHeightPx by remember { mutableIntStateOf(0) }
     val safeTop = WindowInsets.safeDrawing.asPaddingValues().calculateTopPadding()
-    val headerHeight = with(LocalDensity.current) { headerHeightPx.toDp() }
-    val menuPadding = if (state.isMenuVisible) maxOf(safeTop, headerHeight) else safeTop
-    val topPadding = padding + menuPadding
     val scope = rememberCoroutineScope()
     val readingPosition = remember(listState) {
         derivedStateOf { listState.readingPosition() }
@@ -85,7 +79,7 @@ fun ViewerContent(
             horizontalAlignment = Alignment.Start,
             contentPadding = PaddingValues(
                 start = padding,
-                top = topPadding,
+                top = padding + PLAYER_HEADER_PADDING.dp + safeTop,
                 end = padding,
                 bottom = padding,
             ),
@@ -132,8 +126,7 @@ fun ViewerContent(
             timerAction = { onIntent(ViewerIntent.ToggleTimer) },
             speedAction = { onIntent(ViewerIntent.ToggleSpeed) },
             sectionsAction = { onIntent(ViewerIntent.Sections) },
-            nextAction = { onIntent(ViewerIntent.Next) },
-            onHeaderHeightChanged = { headerHeightPx = it }
+            nextAction = { onIntent(ViewerIntent.Next) }
         )
         if (BuildConfig.DEBUG && book?.id?.isNotBlank() == true) {
             Column(
