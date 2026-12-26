@@ -8,7 +8,7 @@ import javax.inject.Singleton
 
 @Module
 @InstallIn(SingletonComponent::class)
-object PlayStoreUpdateModule {
+object NoOpUpdaterModule {
 
     @Provides
     @Singleton
