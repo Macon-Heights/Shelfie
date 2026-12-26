@@ -1,4 +1,4 @@
-package me.alexandervortex.shelfie.data.parser.ext
+package me.alexandervortex.shelfie.data.mapper.ext
 
 import android.util.Base64
 import kotlinx.coroutines.Dispatchers
