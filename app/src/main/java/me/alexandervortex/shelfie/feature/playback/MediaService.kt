@@ -13,6 +13,7 @@ import android.os.Binder
 import android.os.Build
 import android.os.Bundle
 import android.os.IBinder
+import android.os.SystemClock
 import android.support.v4.media.MediaMetadataCompat
 import android.support.v4.media.session.MediaSessionCompat
 import android.support.v4.media.session.PlaybackStateCompat
@@ -20,8 +21,10 @@ import androidx.core.app.NotificationCompat
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -35,6 +38,7 @@ import me.alexandervortex.shelfie.feature.settings.model.next
 import me.alexandervortex.shelfie.domain.model.ByteImageModel
 import me.alexandervortex.shelfie.domain.model.ReadingPosition
 import me.alexandervortex.shelfie.feature.viewer.model.BookUIModel
+import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 
 private const val CHANNEL_ID = "shelfie_player"
@@ -65,6 +69,7 @@ class MediaService : Service() {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
+    private var timerJob: Job? = null
     private var ttsController: TtsController? = null
     private var playingBook: BookUIModel? = null
 
@@ -145,6 +150,8 @@ class MediaService : Service() {
     }
 
     private fun initTtsController(bookUIModel: BookUIModel) {
+        timerJob?.cancel()
+        timerJob = null
         playingBook = bookUIModel
         ttsController?.release()
 
@@ -155,7 +162,8 @@ class MediaService : Service() {
                 title = bookUIModel.titleInfo.title,
                 speed = SpeechRateValue.DEFAULT,
                 isPlaying = false,
-                timer = TimerValue.OFF
+                timer = TimerValue.OFF,
+                timerDeadlineElapsedRealtime = null,
             )
         }
         updateMediaSession()
@@ -374,10 +382,28 @@ class MediaService : Service() {
     }
 
     fun clickTimer() {
-        _state.update {
-            it.copy(timer = it.timer.next())
+        timerJob?.cancel()
+        val timer = _state.value.timer.next()
+        val deadline = timer.takeUnless { it == TimerValue.OFF }?.let {
+            SystemClock.elapsedRealtime() + TimeUnit.MINUTES.toMillis(it.value.toLong())
         }
-        ttsController?.updateTimer(state.value.timer)
+        _state.update {
+            it.copy(timer = timer, timerDeadlineElapsedRealtime = deadline)
+        }
+
+        timerJob = deadline?.let { stopAt ->
+            scope.launch {
+                while (true) {
+                    val remaining = stopAt - SystemClock.elapsedRealtime()
+                    if (remaining <= 0L) break
+                    delay(remaining.coerceAtMost(1_000L))
+                }
+                _state.update {
+                    it.copy(timer = TimerValue.OFF, timerDeadlineElapsedRealtime = null)
+                }
+                ttsController?.stopSpeaking()
+            }
+        }
     }
 
     private fun createContentPendingIntent(): PendingIntent {

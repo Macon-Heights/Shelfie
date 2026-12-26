@@ -31,6 +31,7 @@
     <string name="update_dialog_subtitle">Новая версия v%s готова к установке.</string>
     <string name="update_dialog_approve">Обновить</string>
     <string name="update_dialog_decline">Позже</string>
+    <string name="player_timer">Таймер сна</string>
     <string name="chapters_title">Оглавление</string>
     <string name="chapters_count">Глав: %1$d</string>
     <string name="chapters_close">Закрыть оглавление</string>

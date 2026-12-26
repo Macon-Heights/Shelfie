@@ -4,12 +4,10 @@ import android.content.Context
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import me.alexandervortex.shelfie.feature.settings.model.SpeechRateValue
-import me.alexandervortex.shelfie.feature.settings.model.TimerValue
 import me.alexandervortex.shelfie.feature.viewer.model.BookUIModel
 import me.alexandervortex.shelfie.feature.viewer.model.UI
 import me.alexandervortex.shelfie.domain.model.ReadingPosition
 import java.util.Locale
-import java.util.concurrent.TimeUnit
 
 class TtsController(
     context: Context,
@@ -22,7 +20,6 @@ class TtsController(
 
     private var tts: TextToSpeech? = TextToSpeech(context, this)
     private var isSpeaking = false
-    private var stoppingTime: Long? = null
     private var currentIndex = 0
     private var currentPart = 0
 
@@ -117,14 +114,6 @@ class TtsController(
 
     private fun speakNext() {
         val model = bookModel ?: return stopSpeaking()
-        val stopAt = stoppingTime
-        if (stopAt != null && System.currentTimeMillis() >= stopAt) {
-            savePosition()
-
-            stopSpeaking()
-            return
-        }
-
         val elements = model.elements
         if (currentIndex >= elements.size) return stopSpeaking()
 
@@ -165,9 +154,10 @@ class TtsController(
         }
     }
 
-    private fun stopSpeaking() {
-        tts?.stop()
+    fun stopSpeaking() {
+        if (!isSpeaking) return
         isSpeaking = false
+        tts?.stop()
         savePosition()
         onStateChanged(isSpeaking)
     }
@@ -176,13 +166,4 @@ class TtsController(
         tts?.setSpeechRate(speed.speed)
     }
 
-    fun updateTimer(timer: TimerValue) {
-        if (timer == TimerValue.OFF) {
-            stoppingTime = null
-            return
-        }
-
-        val now = System.currentTimeMillis()
-        stoppingTime = now + TimeUnit.MINUTES.toMillis(timer.value.toLong())
-    }
 }

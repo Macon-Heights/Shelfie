@@ -2,14 +2,13 @@ package me.alexandervortex.shelfie.feature.settings.model
 
 enum class TimerValue(
     val value: Int,
-    val text: String,
 ) : Switchable<TimerValue> {
 
-    OFF(0, " "),
-    TEST(1, "1m"),
-    MIN_20(20, "20m"),
-    MIN_40(40, "40m"),
-    HOUR(60, "1h");
+    OFF(0),
+    TEST(1),
+    MIN_20(20),
+    MIN_40(40),
+    HOUR(60);
 }
 
 interface Switchable<T : Enum<T>>

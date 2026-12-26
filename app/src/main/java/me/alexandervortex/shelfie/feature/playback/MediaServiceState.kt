@@ -9,6 +9,7 @@ data class MediaServiceState(
 
     val speed: SpeechRateValue = SpeechRateValue.DEFAULT,
     val timer: TimerValue = TimerValue.OFF,
+    val timerDeadlineElapsedRealtime: Long? = null,
 
     val position: SpeechPosition = SpeechPosition(),
 
