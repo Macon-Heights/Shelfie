@@ -8,8 +8,9 @@ import kotlin.math.roundToInt
 
 internal const val READING_LINE_FRACTION = 0.25f
 
-internal fun LazyListState.readingLinePx(): Int =
-    (layoutInfo.viewportSize.height * READING_LINE_FRACTION).roundToInt()
+internal fun LazyListState.readingLinePx(): Int = with(layoutInfo) {
+    viewportStartOffset + (viewportSize.height * READING_LINE_FRACTION).roundToInt()
+}
 
 internal fun LazyListState.readingPosition(): ReadingPosition? =
     readingPositionAt(readingLinePx(), layoutInfo.visibleItemsInfo)

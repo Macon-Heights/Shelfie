@@ -60,8 +60,11 @@ fun ComponentUI(
     when (element) {
         is UI.Heading -> {
             val level = (1f / element.level) + 1
+            val headingSize = (fontSize * level).toInt()
             TitleUI(
-                size = (fontSize * level).toInt(),
+                size = headingSize,
+                letterSpacing = 0.sp,
+                lineHeight = (headingSize * 1.2f).sp,
                 modifier = modifier
                     .fillMaxWidth(),
                 text = getStyledText(element.content, isCurrentElement, partIndex)

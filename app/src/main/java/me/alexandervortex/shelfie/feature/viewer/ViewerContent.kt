@@ -13,6 +13,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -50,6 +53,8 @@ import me.alexandervortex.shelfie.feature.viewer.mvi.ViewerState
 import me.alexandervortex.shelfie.feature.viewer.preview.ViewerPreviewData.getBookDocument
 import me.alexandervortex.shelfie.feature.viewer.preview.getTitleInfo
 
+private const val PLAYER_HEADER_PADDING = 80
+
 @Composable
 fun ViewerContent(
     state: ViewerState,
@@ -58,7 +63,8 @@ fun ViewerContent(
     onSettingsClick: () -> Unit,
 ) {
     val book = state.book
-    val padding = LocalAppSettings.padding.current
+    val padding = LocalAppSettings.padding.current.dp
+    val safeTop = WindowInsets.safeDrawing.asPaddingValues().calculateTopPadding()
     val scope = rememberCoroutineScope()
     val readingPosition = remember(listState) {
         derivedStateOf { listState.readingPosition() }
@@ -71,7 +77,12 @@ fun ViewerContent(
             userScrollEnabled = !state.serviceState.isPlaying,
             state = listState,
             horizontalAlignment = Alignment.Start,
-            contentPadding = PaddingValues(padding.dp),
+            contentPadding = PaddingValues(
+                start = padding,
+                top = padding + PLAYER_HEADER_PADDING.dp + safeTop,
+                end = padding,
+                bottom = padding,
+            ),
             modifier = Modifier
                 .fillMaxSize()
                 .animateContentSize(tween())
