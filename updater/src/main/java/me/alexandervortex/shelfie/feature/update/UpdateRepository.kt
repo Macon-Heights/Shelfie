@@ -1,6 +1,5 @@
 package me.alexandervortex.shelfie.feature.update
 
-import me.alexandervortex.shelfie.BuildConfig
 import javax.inject.Inject
 
 class UpdateRepository
@@ -8,14 +7,12 @@ class UpdateRepository
     private val gitHubApi: GitHubApi,
 ) {
 
-    suspend fun getAvailableUpdate(): AppUpdate? {
+    suspend fun getAvailableUpdate(currentVersion: String): AppUpdate? {
         return try {
             val release = gitHubApi.getLatestRelease()
 
             val remoteVersion = release.tagName
                 .removePrefix("v")
-
-            val currentVersion = BuildConfig.VERSION_NAME
 
             if (!isNewerVersion(remoteVersion, currentVersion)) {
                 null

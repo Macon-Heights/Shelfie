@@ -20,4 +20,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "Shelfie"
-include(":app")
+include(":app", ":updater")

@@ -4,7 +4,6 @@ plugins {
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt)
-    alias(libs.plugins.kotlin.serialization)
     id("kotlin-parcelize")
 }
 
@@ -84,7 +83,6 @@ dependencies {
 
     // Parsers
     implementation(libs.jsoup)
-    implementation(libs.serialization.core)
     implementation(libs.serialization.json)
     implementation(libs.storage)
 
@@ -95,7 +93,5 @@ dependencies {
     testImplementation(libs.kotest.framework)
     testImplementation(libs.mockk)
 
-    // retrofit
-    implementation("com.squareup.retrofit2:retrofit:3.0.0")
-    implementation("com.squareup.retrofit2:converter-kotlinx-serialization:3.0.0")
+    implementation(project(":updater"))
 }
