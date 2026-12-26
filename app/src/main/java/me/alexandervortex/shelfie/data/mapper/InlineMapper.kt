@@ -160,7 +160,7 @@ class InlineMapper
                 )
 
             "a" -> {
-                val href = href(element)
+                val href = element.linkHref()
 
                 mapInlineNodes(
                     nodes = element.childNodes(),
@@ -198,17 +198,6 @@ class InlineMapper
             marks = marks,
             link = link,
         )
-    }
-
-    private fun href(
-        element: Element,
-    ): String? {
-
-        return element.attr("href")
-            .ifBlank { element.attr("xlink:href") }
-            .ifBlank { element.attr("l:href") }
-            .trim()
-            .takeIf { it.isNotEmpty() }
     }
 
     internal fun compactInline(
