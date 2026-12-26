@@ -7,28 +7,30 @@ import kotlinx.coroutines.flow.map
 import me.alexandervortex.shelfie.data.local.db.BookDao
 import me.alexandervortex.shelfie.data.mapper.BookEntityMapper
 import me.alexandervortex.shelfie.data.local.file.FileHelper
-import me.alexandervortex.shelfie.data.parser.UniversalFileParser
+import me.alexandervortex.shelfie.data.mapper.BookFormatMapper
 import me.alexandervortex.shelfie.data.local.file.ZipHelper
 import me.alexandervortex.shelfie.data.local.file.sha256
+import me.alexandervortex.shelfie.domain.exception.UnsupportedBookFormatException
 import me.alexandervortex.shelfie.domain.model.CatalogueItemModel
 import me.alexandervortex.shelfie.domain.model.PreviewBookModel
 import me.alexandervortex.shelfie.domain.model.ProgressBookModel
 import me.alexandervortex.shelfie.domain.model.ProgressModel
 import me.alexandervortex.shelfie.domain.model.ReadingPosition
+import java.io.InputStream
 import javax.inject.Inject
 
 class BookRepository
 @Inject constructor(
     private val dao: BookDao,
     private val mapper: BookEntityMapper,
-    private val parser: UniversalFileParser,
+    private val bookFormatMapper: BookFormatMapper,
     private val fileHelper: FileHelper,
     private val zipHelper: ZipHelper
 ) {
 
     suspend fun previewBook(uri: Uri): PreviewBookModel {
-        return zipHelper.processUriContent(uri, UniversalFileParser.SUPPORTED_EXTENSIONS) { stream, extension ->
-            parser.bookParser(stream, extension).titleInfo
+        return withBookContent(uri) { stream, extension ->
+            bookFormatMapper.map(stream, extension).titleInfo
         }
     }
 
@@ -46,13 +48,13 @@ class BookRepository
     }
 
     suspend fun addBook(uri: Uri) {
-        zipHelper.processUriContent(uri, UniversalFileParser.SUPPORTED_EXTENSIONS) { stream, extension ->
+        withBookContent(uri) { stream, extension ->
             val file = fileHelper.saveBookFile(UUID.randomUUID().toString(), extension, stream)
             var imported = false
             try {
                 val id = file.inputStream().use { it.sha256() }
                 if (dao.getPreviewById(id) == null) {
-                    val model = file.inputStream().use { parser.bookParser(it, extension) }
+                    val model = bookFormatMapper.map(file)
 
                     imported = dao.addBook(
                         mapper.initFirstEntity(id, file.path, model)
@@ -82,12 +84,35 @@ class BookRepository
                 elements = entity.elements,
             )
 
-            parser.getBookModelById(
+            val file = fileHelper.getFile(entity.localPath) ?: return@let null
+            if (file.extension.lowercase() !in BookFormatMapper.SUPPORTED_EXTENSIONS) return@let null
+
+            ProgressBookModel(
                 id = entity.id,
                 localPath = entity.localPath,
-                progress = progress
+                progress = progress,
+                book = bookFormatMapper.map(file),
             )
         }
         return progressBookModel
+    }
+
+    private suspend fun <T> withBookContent(
+        uri: Uri,
+        contentAction: suspend (InputStream, String) -> T,
+    ): T {
+        val extension = fileHelper.getExtension(uri) ?: throw UnsupportedBookFormatException()
+        val supportedExtensions = BookFormatMapper.SUPPORTED_EXTENSIONS
+        if (extension != "zip" && extension !in supportedExtensions) {
+            throw UnsupportedBookFormatException()
+        }
+
+        return fileHelper.withUriContent(uri) { stream ->
+            if (extension == "zip") {
+                zipHelper.withBookEntry(stream, supportedExtensions, contentAction)
+            } else {
+                contentAction(stream, extension)
+            }
+        }
     }
 }
