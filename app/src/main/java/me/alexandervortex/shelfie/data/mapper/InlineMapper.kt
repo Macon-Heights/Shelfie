@@ -1,6 +1,8 @@
 package me.alexandervortex.shelfie.data.mapper
 
 import kotlinx.coroutines.yield
+import me.alexandervortex.shelfie.data.parser.ext.linkHref
+import me.alexandervortex.shelfie.domain.model.Footnote
 import me.alexandervortex.shelfie.domain.model.InlineNode
 import me.alexandervortex.shelfie.domain.model.RichText
 import me.alexandervortex.shelfie.domain.model.TextStyleUIModel
@@ -14,12 +16,12 @@ class InlineMapper
 
     internal suspend fun mapRichText(
         element: Element,
-        binaries: Map<String, ByteArray>,
+        resources: MappingResources,
     ): RichText? {
         return compactInline(
             mapInlineNodes(
                 nodes = element.childNodes(),
-                binaries = binaries,
+                resources = resources,
                 marks = emptySet(),
                 link = null,
             )
@@ -28,14 +30,14 @@ class InlineMapper
 
     internal suspend fun mapTitle(
         element: Element,
-        binaries: Map<String, ByteArray>,
+        resources: MappingResources,
     ): RichText? {
 
         val paragraphs = element.children()
             .filter { it.tagName().equals("p", ignoreCase = true) }
 
         if (paragraphs.isEmpty()) {
-            return mapRichText(element, binaries)
+            return mapRichText(element, resources)
         }
 
         val result = mutableListOf<InlineNode>()
@@ -44,7 +46,7 @@ class InlineMapper
 
             result += mapInlineNodes(
                 nodes = paragraph.childNodes(),
-                binaries = binaries,
+                resources = resources,
                 marks = emptySet(),
                 link = null,
             )
@@ -59,7 +61,7 @@ class InlineMapper
 
     private suspend fun mapInlineNodes(
         nodes: List<Node>,
-        binaries: Map<String, ByteArray>,
+        resources: MappingResources,
         marks: Set<TextStyleUIModel>,
         link: String?,
     ): List<InlineNode> {
@@ -75,13 +77,14 @@ class InlineMapper
                         node = node,
                         marks = marks,
                         link = link,
+                        footnote = link?.let { resources.footnotes[it] },
                     )
                 }
 
                 is Element -> {
                     result += mapInlineElement(
                         element = node,
-                        binaries = binaries,
+                        resources = resources,
                         marks = marks,
                         link = link,
                     )
@@ -94,7 +97,7 @@ class InlineMapper
 
     internal suspend fun mapInlineElement(
         element: Element,
-        binaries: Map<String, ByteArray>,
+        resources: MappingResources,
         marks: Set<TextStyleUIModel>,
         link: String?,
     ): List<InlineNode> {
@@ -106,7 +109,7 @@ class InlineMapper
             "strong", "b" ->
                 mapInlineNodes(
                     element.childNodes(),
-                    binaries,
+                    resources,
                     marks + TextStyleUIModel.Bold,
                     link,
                 )
@@ -114,7 +117,7 @@ class InlineMapper
             "emphasis", "em", "i" ->
                 mapInlineNodes(
                     element.childNodes(),
-                    binaries,
+                    resources,
                     marks + TextStyleUIModel.Italic,
                     link,
                 )
@@ -122,7 +125,7 @@ class InlineMapper
             "u" ->
                 mapInlineNodes(
                     element.childNodes(),
-                    binaries,
+                    resources,
                     marks + TextStyleUIModel.Underline,
                     link,
                 )
@@ -130,7 +133,7 @@ class InlineMapper
             "sub" ->
                 mapInlineNodes(
                     element.childNodes(),
-                    binaries,
+                    resources,
                     marks + TextStyleUIModel.Sub,
                     link,
                 )
@@ -138,7 +141,7 @@ class InlineMapper
             "sup" ->
                 mapInlineNodes(
                     element.childNodes(),
-                    binaries,
+                    resources,
                     marks + TextStyleUIModel.Sup,
                     link,
                 )
@@ -146,7 +149,7 @@ class InlineMapper
             "strike", "s", "del" ->
                 mapInlineNodes(
                     element.childNodes(),
-                    binaries,
+                    resources,
                     marks + TextStyleUIModel.Strikethrough,
                     link,
                 )
@@ -154,17 +157,17 @@ class InlineMapper
             "code", "tt" ->
                 mapInlineNodes(
                     element.childNodes(),
-                    binaries,
+                    resources,
                     marks + TextStyleUIModel.Monospace,
                     link,
                 )
 
             "a" -> {
-                val href = href(element)
+                val href = element.linkHref()
 
                 mapInlineNodes(
                     nodes = element.childNodes(),
-                    binaries = binaries,
+                    resources = resources,
                     marks = marks,
                     link = href ?: link,
                 )
@@ -179,7 +182,7 @@ class InlineMapper
                 // Their children are still preserved.
                 mapInlineNodes(
                     nodes = element.childNodes(),
-                    binaries = binaries,
+                    resources = resources,
                     marks = marks,
                     link = link,
                 )
@@ -191,24 +194,15 @@ class InlineMapper
         node: TextNode,
         marks: Set<TextStyleUIModel>,
         link: String?,
+        footnote: Footnote? = null,
     ): InlineNode.Text {
 
         return InlineNode.Text(
             text = node.text(),
             marks = marks,
             link = link,
+            footnote = footnote,
         )
-    }
-
-    private fun href(
-        element: Element,
-    ): String? {
-
-        return element.attr("href")
-            .ifBlank { element.attr("xlink:href") }
-            .ifBlank { element.attr("l:href") }
-            .trim()
-            .takeIf { it.isNotEmpty() }
     }
 
     internal fun compactInline(
@@ -226,7 +220,8 @@ class InlineMapper
                 previous is InlineNode.Text &&
                 node is InlineNode.Text &&
                 previous.marks == node.marks &&
-                previous.link == node.link
+                previous.link == node.link &&
+                previous.footnote == node.footnote
             ) {
                 result[result.lastIndex] = previous.copy(
                     text = previous.text + node.text

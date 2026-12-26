@@ -5,6 +5,8 @@ data class BookDocument(
     val children: List<BookNode>,
 )
 
+data class Footnote(val text: String)
+
 sealed interface BookNode {
 
     val id: String
@@ -71,6 +73,7 @@ sealed interface InlineNode {
         val text: String,
         val marks: Set<TextStyleUIModel> = emptySet(),
         val link: String? = null,
+        val footnote: Footnote? = null,
     ) : InlineNode
 
     data object LineBreak : InlineNode
