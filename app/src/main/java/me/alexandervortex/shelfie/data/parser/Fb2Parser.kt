@@ -4,6 +4,7 @@ import me.alexandervortex.shelfie.data.parser.ext.getBinaries
 import me.alexandervortex.shelfie.data.parser.ext.getBody
 import me.alexandervortex.shelfie.data.parser.ext.getTitleInfo
 import me.alexandervortex.shelfie.data.mapper.ElementMapper
+import me.alexandervortex.shelfie.data.mapper.FootnoteMapper
 import me.alexandervortex.shelfie.data.mapper.PreviewBookMapper
 import me.alexandervortex.shelfie.domain.model.ByteImageModel
 import me.alexandervortex.shelfie.domain.model.ParsedBookModel
@@ -22,6 +23,7 @@ class Fb2Parser
 @Inject constructor(
     private val previewBookMapper: PreviewBookMapper,
     private val elementMapper: ElementMapper,
+    private val footnoteMapper: FootnoteMapper,
 ) {
 
     suspend fun parse(
@@ -63,7 +65,7 @@ class Fb2Parser
 
         ParsedBookModel(
             titleInfo = titleInfoModelDeferred.await(),
-            document = document,
+            document = document.copy(footnotes = footnoteMapper.mapFb2(doc)),
         )
     }
 

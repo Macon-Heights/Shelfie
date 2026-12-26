@@ -32,7 +32,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import me.alexandervortex.shelfie.core.ui.ext.getColors
-import me.alexandervortex.shelfie.domain.model.TextStyleUIModel
+import me.alexandervortex.shelfie.domain.model.Footnote
 import me.alexandervortex.shelfie.feature.settings.LocalAppSettings
 import me.alexandervortex.shelfie.core.ui.component.ImageUI
 import me.alexandervortex.shelfie.core.ui.component.TitleUI
@@ -48,7 +48,7 @@ fun ComponentUI(
     element: UI,
     isCurrentElement: Boolean,
     partIndex: Int,
-    onLinkClick: (String) -> Unit = {},
+    onFootnoteClick: (Footnote) -> Unit = {},
 ) {
     val animatedColor by rememberInfiniteTransition(label = "skeleton").animateColor(
         initialValue = getColors().surfaceVariant,
@@ -73,13 +73,13 @@ fun ComponentUI(
                 modifier = modifier
                     .fillMaxWidth()
                     .padding(vertical = 16.dp),
-                text = getStyledText(element.content, isCurrentElement, partIndex, onLinkClick)
+                text = getStyledText(element.content, isCurrentElement, partIndex, onFootnoteClick)
             )
         }
 
         is UI.ComplexText -> {
             Text(
-                text = getStyledText(element, isCurrentElement, partIndex, onLinkClick),
+                text = getStyledText(element, isCurrentElement, partIndex, onFootnoteClick),
                 fontSize = fontSize.sp,
                 lineHeight = (fontSize * (1 + lineHeight)).sp,
                 modifier = modifier.padding(bottom = if (element.isCompact) 4.dp else 32.dp)
@@ -137,7 +137,7 @@ fun getStyledText(
     element: UI.ComplexText,
     isCurrentElement: Boolean,
     partIndex: Int,
-    onLinkClick: (String) -> Unit = {},
+    onFootnoteClick: (Footnote) -> Unit = {},
 ): AnnotatedString {
     val linkColor = getColors().primary
     val onBackground = getColors().onBackground
@@ -152,7 +152,7 @@ fun getStyledText(
         onBackground,
         onPrimaryContainer,
         primaryContainer,
-        onLinkClick,
+        onFootnoteClick,
     ) {
         buildAnnotatedString {
             element.parts.forEachIndexed { wordIndex, word ->
@@ -171,14 +171,14 @@ fun getStyledText(
                     )
                 )
 
-                val href = word.styles.filterIsInstance<TextStyleUIModel.Link>().firstOrNull()?.href
+                val footnote = word.footnote
                 withStyle(span) {
-                    if (href != null && (href.startsWith("#") || href.startsWith("epub:/"))) {
+                    if (footnote != null) {
                         withLink(
                             LinkAnnotation.Clickable(
-                                tag = href,
+                                tag = wordIndex.toString(),
                                 styles = TextLinkStyles(style = SpanStyle(color = linkColor)),
-                                linkInteractionListener = { onLinkClick(href) }
+                                linkInteractionListener = { onFootnoteClick(footnote) }
                             )
                         ) { append(word.text) }
                     } else {

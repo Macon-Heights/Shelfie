@@ -1,6 +1,7 @@
 package me.alexandervortex.shelfie.feature.viewer
 
 import me.alexandervortex.shelfie.domain.model.BookNode
+import me.alexandervortex.shelfie.domain.model.Footnote
 import me.alexandervortex.shelfie.domain.model.GroupKind
 import me.alexandervortex.shelfie.domain.model.InlineNode
 import me.alexandervortex.shelfie.domain.model.ProgressBookModel
@@ -18,7 +19,8 @@ class ViewerUIFactory
         model: ProgressBookModel?
     ): BookUIModel? {
         val result = model?.let {
-            val elements = model.book.document.children.flatMap { mapBookNode(it) }
+            val document = model.book.document
+            val elements = document.children.flatMap { mapBookNode(it, document.footnotes) }
             BookUIModel(
                 id = model.id,
                 localPath = model.localPath,
@@ -32,14 +34,14 @@ class ViewerUIFactory
         return result
     }
 
-    private fun mapBookNode(node: BookNode): List<UI> {
+    private fun mapBookNode(node: BookNode, footnotes: Map<String, Footnote>): List<UI> {
         return when (node) {
-            is BookNode.Section -> mapSection(4, node)
-            is BookNode.Paragraph -> mapParagraph(node.content)
-            is BookNode.Heading -> mapHeading(node)
+            is BookNode.Section -> mapSection(4, node, footnotes)
+            is BookNode.Paragraph -> mapParagraph(node.content, footnotes)
+            is BookNode.Heading -> mapHeading(node, footnotes)
             is BookNode.Image -> listOf(UI.Image(node.image))
             is BookNode.Group -> {
-                val children = node.children.flatMap { mapBookNode(it) }
+                val children = node.children.flatMap { mapBookNode(it, footnotes) }
                 if (node.kind == GroupKind.Epigraph) {
                     children.map { if (it is UI.ComplexText) it.copy(isCompact = true) else it }
                 } else {
@@ -50,12 +52,12 @@ class ViewerUIFactory
         }
     }
 
-    private fun mapParagraph(content: RichText): List<UI> {
+    private fun mapParagraph(content: RichText, footnotes: Map<String, Footnote>): List<UI> {
         return listOf(
             UI.ComplexText(
                 parts = content.parts.mapNotNull { node ->
                     when (node) {
-                        is InlineNode.Text -> mapInlineText(node)
+                        is InlineNode.Text -> mapInlineText(node, footnotes)
 
                         InlineNode.LineBreak -> StyledText(emptySet(), "\n")
                     }
@@ -64,23 +66,23 @@ class ViewerUIFactory
         )
     }
 
-    private fun mapInlineText(node: InlineNode.Text): StyledText {
+    private fun mapInlineText(node: InlineNode.Text, footnotes: Map<String, Footnote>): StyledText {
         val marks = if (node.link != null) {
             node.marks + TextStyleUIModel.Link(node.link)
         } else {
             node.marks
         }
-        return StyledText(marks, node.text)
+        return StyledText(marks, node.text, footnote = node.link?.let { footnotes[it] })
     }
 
-    private fun mapHeading(node: BookNode.Heading): List<UI> {
+    private fun mapHeading(node: BookNode.Heading, footnotes: Map<String, Footnote>): List<UI> {
         return listOf(
             UI.Heading(
                 level = node.level,
                 content = UI.ComplexText(
                     parts = node.content.parts.mapNotNull { inline ->
                         (inline as? InlineNode.Text)?.let {
-                            mapInlineText(it)
+                            mapInlineText(it, footnotes)
                         }
                     }
                 )
@@ -88,20 +90,20 @@ class ViewerUIFactory
         )
     }
 
-    private fun mapSection(level: Int, node: BookNode.Section): List<UI> {
+    private fun mapSection(level: Int, node: BookNode.Section, footnotes: Map<String, Footnote>): List<UI> {
         val title = node.title?.let { rich ->
             UI.Heading(
                 level = level,
                 content = UI.ComplexText(
                     parts = rich.parts.mapNotNull { inline ->
                         (inline as? InlineNode.Text)?.let {
-                            mapInlineText(it)
+                            mapInlineText(it, footnotes)
                         }
                     }
                 )
             )
         }
-        val children = node.children.flatMap { mapBookNode(it) }
+        val children = node.children.flatMap { mapBookNode(it, footnotes) }
         return if (title != null) listOf(title) + children else children
     }
 }

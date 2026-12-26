@@ -7,8 +7,6 @@ import me.alexandervortex.shelfie.domain.model.TextStyleUIModel
 import org.jsoup.nodes.Element
 import org.jsoup.nodes.Node
 import org.jsoup.nodes.TextNode
-import java.net.URI
-import java.net.URISyntaxException
 import javax.inject.Inject
 
 class InlineMapper
@@ -162,7 +160,7 @@ class InlineMapper
                 )
 
             "a" -> {
-                val href = href(element)
+                val href = element.linkHref()
 
                 mapInlineNodes(
                     nodes = element.childNodes(),
@@ -200,28 +198,6 @@ class InlineMapper
             marks = marks,
             link = link,
         )
-    }
-
-    private fun href(
-        element: Element,
-    ): String? {
-
-        val href = element.attr("href")
-            .ifBlank { element.attr("xlink:href") }
-            .ifBlank { element.attr("l:href") }
-            .trim()
-            .takeIf { it.isNotEmpty() } ?: return null
-
-        // EPUB links are relative to the XHTML document containing them.
-        return try {
-            val uri = URI(href)
-            val base = URI(element.baseUri())
-            if (base.scheme == "epub" && !uri.isAbsolute && uri.rawAuthority == null && uri.fragment != null) {
-                base.resolve(uri).normalize().toString()
-            } else href
-        } catch (_: URISyntaxException) {
-            href
-        }
     }
 
     internal fun compactInline(

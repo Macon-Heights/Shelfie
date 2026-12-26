@@ -24,7 +24,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -41,6 +40,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import me.alexandervortex.shelfie.BuildConfig
 import me.alexandervortex.shelfie.core.ui.ext.getColors
 import me.alexandervortex.shelfie.core.ui.preview.CombinedPreviews
+import me.alexandervortex.shelfie.domain.model.Footnote
 import me.alexandervortex.shelfie.domain.model.ParsedBookModel
 import me.alexandervortex.shelfie.domain.model.ProgressBookModel
 import me.alexandervortex.shelfie.domain.model.ProgressModel
@@ -65,16 +65,10 @@ fun ViewerContent(
     state: ViewerState,
     listState: LazyListState,
     onIntent: (ViewerIntent) -> Unit,
-    resolveLink: suspend (String) -> String? = { null },
     onSettingsClick: () -> Unit,
 ) {
     val book = state.book
-    var selectedLink by remember(book?.id) { mutableStateOf<String?>(null) }
-    var selectedFootnote by remember(book?.id) { mutableStateOf<String?>(null) }
-    LaunchedEffect(book?.id, selectedLink) {
-        selectedFootnote = selectedLink?.let { resolveLink(it) }
-        if (selectedFootnote == null) selectedLink = null
-    }
+    var selectedFootnote by remember(book?.id) { mutableStateOf<Footnote?>(null) }
     val padding = LocalAppSettings.padding.current.dp
     val safeTop = WindowInsets.safeDrawing.asPaddingValues().calculateTopPadding()
     val scope = rememberCoroutineScope()
@@ -123,7 +117,7 @@ fun ViewerContent(
                         element = animated,
                         isCurrentElement = isCurrentElement,
                         partIndex = state.serviceState.position.partIndex,
-                        onLinkClick = { selectedLink = it }
+                        onFootnoteClick = { selectedFootnote = it }
                     )
                 }
             }
@@ -155,10 +149,7 @@ fun ViewerContent(
     }
 
     selectedFootnote?.let { note ->
-        FootnoteSheet(text = note, onDismiss = {
-            selectedFootnote = null
-            selectedLink = null
-        })
+        FootnoteSheet(text = note.text, onDismiss = { selectedFootnote = null })
     }
 
     if (state.isSettingsVisible) {

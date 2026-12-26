@@ -1,5 +1,6 @@
 package me.alexandervortex.shelfie.feature.viewer.model
 
+import me.alexandervortex.shelfie.domain.model.Footnote
 import me.alexandervortex.shelfie.domain.model.TextStyleUIModel
 
 import androidx.compose.ui.graphics.Color
@@ -13,6 +14,7 @@ import androidx.compose.ui.text.style.TextDecoration
 data class StyledText(
     val styles: Set<TextStyleUIModel>,
     val text: String,
+    val footnote: Footnote? = null,
 )
 
 fun composeSpanStyle(
