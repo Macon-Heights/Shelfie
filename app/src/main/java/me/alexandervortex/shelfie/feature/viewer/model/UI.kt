@@ -12,6 +12,7 @@ sealed interface UI {
 
     data class ComplexText(
         val parts: List<StyledText>,
+        val isCompact: Boolean = false,
     ) : UI
 
     data object Skeleton : UI

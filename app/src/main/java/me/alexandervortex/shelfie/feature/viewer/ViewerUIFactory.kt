@@ -1,6 +1,7 @@
 package me.alexandervortex.shelfie.feature.viewer
 
 import me.alexandervortex.shelfie.domain.model.BookNode
+import me.alexandervortex.shelfie.domain.model.GroupKind
 import me.alexandervortex.shelfie.domain.model.InlineNode
 import me.alexandervortex.shelfie.domain.model.ProgressBookModel
 import me.alexandervortex.shelfie.domain.model.RichText
@@ -37,7 +38,14 @@ class ViewerUIFactory
             is BookNode.Paragraph -> mapParagraph(node.content)
             is BookNode.Heading -> mapHeading(node)
             is BookNode.Image -> listOf(UI.Image(node.image))
-            is BookNode.Group -> node.children.flatMap { mapBookNode(it) }
+            is BookNode.Group -> {
+                val children = node.children.flatMap { mapBookNode(it) }
+                if (node.kind == GroupKind.Epigraph) {
+                    children.map { if (it is UI.ComplexText) it.copy(isCompact = true) else it }
+                } else {
+                    children
+                }
+            }
             is BookNode.EmptyLine -> listOf(UI.EmptyLine)
         }
     }

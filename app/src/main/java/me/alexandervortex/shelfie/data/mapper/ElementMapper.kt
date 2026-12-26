@@ -203,7 +203,7 @@ class ElementMapper
                 )
             }
 
-            tag == "epigraph" -> {
+            tag == "epigraph" || "epigraph" in classes -> {
                 mapGroup(
                     element = element,
                     binaries = binaries,
