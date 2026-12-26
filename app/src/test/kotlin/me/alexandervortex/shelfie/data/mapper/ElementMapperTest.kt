@@ -27,7 +27,7 @@ import org.jsoup.parser.Parser
 class ElementMapperTest : BehaviorSpec({
 
     val mapper = ElementMapper(InlineMapper())
-    val binaries = binaries()
+    val resources = MappingResources(binaries())
 
     forAll(
         table(
@@ -40,7 +40,7 @@ class ElementMapperTest : BehaviorSpec({
     ) { xml, model, name ->
 
         transformerTest(model, name) {
-            mapper.map(xml, binaries)
+            mapper.map(xml, resources)
         }
     }
 
@@ -69,7 +69,7 @@ class ElementMapperTest : BehaviorSpec({
             Parser.xmlParser()
         ).selectFirst("body")
 
-        mapper.map(body, binaries)
+        mapper.map(body, resources)
     }
 
     transformerTest(
@@ -95,7 +95,7 @@ class ElementMapperTest : BehaviorSpec({
             Parser.xmlParser()
         ).selectFirst("body")
 
-        mapper.map(body, binaries)
+        mapper.map(body, resources)
     }
 })
 

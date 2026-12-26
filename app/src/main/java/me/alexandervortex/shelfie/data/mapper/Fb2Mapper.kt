@@ -21,6 +21,7 @@ class Fb2Mapper
 @Inject constructor(
     private val previewBookMapper: PreviewBookMapper,
     private val elementMapper: ElementMapper,
+    private val footnoteMapper: Fb2FootnoteMapper,
 ) {
 
     suspend fun map(file: File): ParsedBookModel = withContext(Dispatchers.IO) {
@@ -48,6 +49,10 @@ class Fb2Mapper
         val body = requireNotNull(doc.getBody()) { "FB2 body not found" }
         val titleInfo = doc.getTitleInfo()
         val binaries = doc.getBinaries()
+        val resources = MappingResources(
+            binaries = binaries,
+            footnotes = footnoteMapper.map(doc),
+        )
 
         val coverImage = getCoverImage(titleInfo, binaries)
 
@@ -61,7 +66,7 @@ class Fb2Mapper
 
         val document = elementMapper.map(
             root = body,
-            binaries = binaries,
+            resources = resources,
         )
 
         ParsedBookModel(
