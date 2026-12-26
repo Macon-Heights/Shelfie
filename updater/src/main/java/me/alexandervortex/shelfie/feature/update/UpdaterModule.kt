@@ -16,6 +16,10 @@ object UpdaterModule {
 
     @Provides
     @Singleton
+    fun provideAppUpdater(updater: GitHubUpdater): AppUpdater = updater
+
+    @Provides
+    @Singleton
     fun provideGitHubApi(): GitHubApi {
         val json = Json { ignoreUnknownKeys = true }
 

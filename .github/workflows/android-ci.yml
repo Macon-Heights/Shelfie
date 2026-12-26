@@ -36,8 +36,8 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Build debug APK and run unit tests
-        run: ./gradlew --no-daemon --stacktrace :app:assembleDebug :app:testDebugUnitTest
+      - name: Build debug APKs and run unit tests
+        run: ./gradlew --no-daemon --stacktrace :app:assembleGithubDebug :app:testGithubDebugUnitTest :app:assemblePlayStoreDebug :app:testPlayStoreDebugUnitTest
 
       - name: Publish unit test reports on failure
         if: failure()

@@ -24,6 +24,7 @@ android {
 }
 
 dependencies {
+    api(project(":updater-api"))
     implementation(libs.androidx.core.ktx)
     implementation(libs.hilt)
     ksp(libs.hilt.compiler)

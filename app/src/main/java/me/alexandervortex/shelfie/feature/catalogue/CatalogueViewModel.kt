@@ -14,8 +14,7 @@ import me.alexandervortex.shelfie.data.repository.BookRepository
 import me.alexandervortex.shelfie.feature.catalogue.mvi.CatalogueEffect
 import me.alexandervortex.shelfie.feature.catalogue.mvi.CatalogueIntent
 import me.alexandervortex.shelfie.feature.catalogue.mvi.CatalogueState
-import me.alexandervortex.shelfie.feature.update.UpdateManager
-import me.alexandervortex.shelfie.feature.update.UpdateRepository
+import me.alexandervortex.shelfie.feature.update.AppUpdater
 import me.alexandervortex.shelfie.feature.catalogue.model.CatalogueItemUIModel
 import javax.inject.Inject
 
@@ -24,8 +23,7 @@ class CatalogueViewModel
 @Inject constructor(
     private val repository: BookRepository,
     private val factory: CatalogueUIFactory,
-    private val updateRepository: UpdateRepository,
-    private val updateManager: UpdateManager,
+    private val updater: AppUpdater,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(CatalogueState(isLoading = true))
@@ -59,7 +57,7 @@ class CatalogueViewModel
     }
 
     private suspend fun checkForUpdates() {
-        val update = updateRepository.getAvailableUpdate(BuildConfig.VERSION_NAME)
+        val update = updater.getAvailableUpdate(BuildConfig.VERSION_NAME)
         if (update != null) {
             _state.update { it.copy(pendingUpdate = update) }
         }
@@ -70,7 +68,7 @@ class CatalogueViewModel
         viewModelScope.launch {
             _effect.emit(CatalogueEffect.ShowToast("Downloading update..."))
         }
-        updateManager.downloadAndInstall(update)
+        updater.downloadAndInstall(update)
     }
 
     private fun removeBook(id: String) = viewModelScope.launch {
