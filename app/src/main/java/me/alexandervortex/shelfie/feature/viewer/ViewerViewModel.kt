@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import me.alexandervortex.shelfie.data.repository.BookRepository
+import me.alexandervortex.shelfie.data.parser.LinkResolver
 import me.alexandervortex.shelfie.feature.playback.MediaService
 import me.alexandervortex.shelfie.feature.viewer.mvi.ViewerEffect
 import me.alexandervortex.shelfie.feature.viewer.mvi.ViewerIntent
@@ -33,6 +34,7 @@ class ViewerViewModel
 @Inject constructor(
     private val repo: BookRepository,
     private val factory: ViewerUIFactory,
+    private val linkResolver: LinkResolver,
     @ApplicationContext private val context: Context,
 ) : ViewModel() {
 
@@ -46,6 +48,11 @@ class ViewerViewModel
     private val service: MediaService? get() = serviceRef?.get()
     private var serviceJob: Job? = null
     private var isBound = false
+
+    suspend fun resolveLink(href: String): String? {
+        val book = _state.value.book ?: return null
+        return linkResolver.resolve(book.localPath, href)
+    }
 
     fun onIntent(intent: ViewerIntent) {
         when (intent) {

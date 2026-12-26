@@ -24,10 +24,11 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
@@ -64,10 +65,16 @@ fun ViewerContent(
     state: ViewerState,
     listState: LazyListState,
     onIntent: (ViewerIntent) -> Unit,
+    resolveLink: suspend (String) -> String? = { null },
     onSettingsClick: () -> Unit,
 ) {
     val book = state.book
+    var selectedLink by remember(book?.id) { mutableStateOf<String?>(null) }
     var selectedFootnote by remember(book?.id) { mutableStateOf<String?>(null) }
+    LaunchedEffect(book?.id, selectedLink) {
+        selectedFootnote = selectedLink?.let { resolveLink(it) }
+        if (selectedFootnote == null) selectedLink = null
+    }
     val padding = LocalAppSettings.padding.current.dp
     val safeTop = WindowInsets.safeDrawing.asPaddingValues().calculateTopPadding()
     val scope = rememberCoroutineScope()
@@ -116,8 +123,7 @@ fun ViewerContent(
                         element = animated,
                         isCurrentElement = isCurrentElement,
                         partIndex = state.serviceState.position.partIndex,
-                        footnotes = book?.footnotes.orEmpty(),
-                        onFootnoteClick = { selectedFootnote = it }
+                        onLinkClick = { selectedLink = it }
                     )
                 }
             }
@@ -149,7 +155,10 @@ fun ViewerContent(
     }
 
     selectedFootnote?.let { note ->
-        FootnoteSheet(text = note, onDismiss = { selectedFootnote = null })
+        FootnoteSheet(text = note, onDismiss = {
+            selectedFootnote = null
+            selectedLink = null
+        })
     }
 
     if (state.isSettingsVisible) {
@@ -210,7 +219,8 @@ fun MediaViewerPreview() {
                 book = bookUI,
             ),
             listState = LazyListState(),
-            onIntent = {}, {}
+            onIntent = {},
+            onSettingsClick = {}
         )
     }
 }

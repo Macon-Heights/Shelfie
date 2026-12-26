@@ -9,5 +9,4 @@ data class BookUIModel(
     val titleInfo: PreviewBookModel,
     val elements: List<UI>,
     val readingPosition: ReadingPosition = ReadingPosition(),
-    val footnotes: Map<String, String> = emptyMap(),
 )

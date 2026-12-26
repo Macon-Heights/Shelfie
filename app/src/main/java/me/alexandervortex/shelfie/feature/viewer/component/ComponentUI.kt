@@ -48,8 +48,7 @@ fun ComponentUI(
     element: UI,
     isCurrentElement: Boolean,
     partIndex: Int,
-    footnotes: Map<String, String> = emptyMap(),
-    onFootnoteClick: (String) -> Unit = {},
+    onLinkClick: (String) -> Unit = {},
 ) {
     val animatedColor by rememberInfiniteTransition(label = "skeleton").animateColor(
         initialValue = getColors().surfaceVariant,
@@ -74,13 +73,13 @@ fun ComponentUI(
                 modifier = modifier
                     .fillMaxWidth()
                     .padding(vertical = 16.dp),
-                text = getStyledText(element.content, isCurrentElement, partIndex, footnotes, onFootnoteClick)
+                text = getStyledText(element.content, isCurrentElement, partIndex, onLinkClick)
             )
         }
 
         is UI.ComplexText -> {
             Text(
-                text = getStyledText(element, isCurrentElement, partIndex, footnotes, onFootnoteClick),
+                text = getStyledText(element, isCurrentElement, partIndex, onLinkClick),
                 fontSize = fontSize.sp,
                 lineHeight = (fontSize * (1 + lineHeight)).sp,
                 modifier = modifier.padding(bottom = if (element.isCompact) 4.dp else 32.dp)
@@ -138,8 +137,7 @@ fun getStyledText(
     element: UI.ComplexText,
     isCurrentElement: Boolean,
     partIndex: Int,
-    footnotes: Map<String, String> = emptyMap(),
-    onFootnoteClick: (String) -> Unit = {},
+    onLinkClick: (String) -> Unit = {},
 ): AnnotatedString {
     val linkColor = getColors().primary
     val onBackground = getColors().onBackground
@@ -154,8 +152,7 @@ fun getStyledText(
         onBackground,
         onPrimaryContainer,
         primaryContainer,
-        footnotes,
-        onFootnoteClick,
+        onLinkClick,
     ) {
         buildAnnotatedString {
             element.parts.forEachIndexed { wordIndex, word ->
@@ -175,14 +172,13 @@ fun getStyledText(
                 )
 
                 val href = word.styles.filterIsInstance<TextStyleUIModel.Link>().firstOrNull()?.href
-                val note = href?.let { footnotes[it] }
                 withStyle(span) {
-                    if (href != null && note != null) {
+                    if (href != null && (href.startsWith("#") || href.startsWith("epub:/"))) {
                         withLink(
                             LinkAnnotation.Clickable(
                                 tag = href,
                                 styles = TextLinkStyles(style = SpanStyle(color = linkColor)),
-                                linkInteractionListener = { onFootnoteClick(note) }
+                                linkInteractionListener = { onLinkClick(href) }
                             )
                         ) { append(word.text) }
                     } else {

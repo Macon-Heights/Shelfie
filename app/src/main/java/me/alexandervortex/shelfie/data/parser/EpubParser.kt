@@ -2,7 +2,6 @@ package me.alexandervortex.shelfie.data.parser
 
 import me.alexandervortex.shelfie.domain.model.ext.toSpineSection
 import me.alexandervortex.shelfie.data.mapper.ElementMapper
-import me.alexandervortex.shelfie.data.mapper.FootnoteMapper
 import me.alexandervortex.shelfie.data.mapper.EpubMetadataMapper
 import me.alexandervortex.shelfie.domain.model.BookDocument
 import me.alexandervortex.shelfie.domain.model.ByteImageModel
@@ -14,6 +13,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 import org.jsoup.Jsoup
 import org.jsoup.parser.Parser
+import java.net.URI
 import java.util.zip.ZipFile
 import javax.inject.Inject
 
@@ -26,7 +26,6 @@ class EpubParser
 @Inject constructor(
     private val elementMapper: ElementMapper,
     private val metadataMapper: EpubMetadataMapper,
-    private val footnoteMapper: FootnoteMapper,
 ) {
 
     suspend fun parse(
@@ -93,7 +92,7 @@ class EpubParser
                         Jsoup.parse(
                             it,
                             "UTF-8",
-                            "",
+                            URI("epub", null, "/$fullPath", null).toString(),
                             Parser.xmlParser()
                         )
                     }
@@ -102,17 +101,6 @@ class EpubParser
                 val body = doc.selectFirst("body")
                     ?: return@async null
 
-                val footnotes = withContext(Dispatchers.IO) {
-                    footnoteMapper.mapEpub(body, fullPath) { path ->
-                        zip.getEntry(path)?.let { noteEntry ->
-                            zip.getInputStream(noteEntry).use {
-                                Jsoup.parse(it, "UTF-8", "", Parser.xmlParser())
-                                    .selectFirst("body")
-                            }
-                        }
-                    }
-                }
-
                 val document = elementMapper.map(
                     root = body,
                     binaries = binaries,
@@ -120,7 +108,7 @@ class EpubParser
 
                 document.toSpineSection(
                     id = item.id
-                ) to footnotes
+                )
             }
         }.awaitAll().filterNotNull()
 
@@ -131,8 +119,7 @@ class EpubParser
                 gallery = binaries.values.distinct().map(::ByteImageModel),
             ),
             document = BookDocument(
-                children = chapters.map { it.first },
-                footnotes = chapters.flatMap { it.second.entries }.associate { it.key to it.value },
+                children = chapters
             ),
         )
     }

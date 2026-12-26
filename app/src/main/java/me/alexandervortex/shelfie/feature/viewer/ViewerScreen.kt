@@ -95,6 +95,7 @@ fun ViewerScreen(
         state = state,
         listState = listState,
         onIntent = viewModel::onIntent,
+        resolveLink = viewModel::resolveLink,
         onSettingsClick = { nav.navigate(SettingsRoute.route) }
     )
 }
