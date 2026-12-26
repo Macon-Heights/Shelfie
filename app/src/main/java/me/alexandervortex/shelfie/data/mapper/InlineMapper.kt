@@ -1,6 +1,7 @@
 package me.alexandervortex.shelfie.data.mapper
 
 import kotlinx.coroutines.yield
+import me.alexandervortex.shelfie.domain.model.Footnote
 import me.alexandervortex.shelfie.domain.model.InlineNode
 import me.alexandervortex.shelfie.domain.model.RichText
 import me.alexandervortex.shelfie.domain.model.TextStyleUIModel
@@ -14,12 +15,12 @@ class InlineMapper
 
     internal suspend fun mapRichText(
         element: Element,
-        binaries: Map<String, ByteArray>,
+        footnotes: Map<String, Footnote>,
     ): RichText? {
         return compactInline(
             mapInlineNodes(
                 nodes = element.childNodes(),
-                binaries = binaries,
+                footnotes = footnotes,
                 marks = emptySet(),
                 link = null,
             )
@@ -28,14 +29,14 @@ class InlineMapper
 
     internal suspend fun mapTitle(
         element: Element,
-        binaries: Map<String, ByteArray>,
+        footnotes: Map<String, Footnote>,
     ): RichText? {
 
         val paragraphs = element.children()
             .filter { it.tagName().equals("p", ignoreCase = true) }
 
         if (paragraphs.isEmpty()) {
-            return mapRichText(element, binaries)
+            return mapRichText(element, footnotes)
         }
 
         val result = mutableListOf<InlineNode>()
@@ -44,7 +45,7 @@ class InlineMapper
 
             result += mapInlineNodes(
                 nodes = paragraph.childNodes(),
-                binaries = binaries,
+                footnotes = footnotes,
                 marks = emptySet(),
                 link = null,
             )
@@ -59,7 +60,7 @@ class InlineMapper
 
     private suspend fun mapInlineNodes(
         nodes: List<Node>,
-        binaries: Map<String, ByteArray>,
+        footnotes: Map<String, Footnote>,
         marks: Set<TextStyleUIModel>,
         link: String?,
     ): List<InlineNode> {
@@ -75,13 +76,14 @@ class InlineMapper
                         node = node,
                         marks = marks,
                         link = link,
+                        footnote = link?.let { footnotes[it] },
                     )
                 }
 
                 is Element -> {
                     result += mapInlineElement(
                         element = node,
-                        binaries = binaries,
+                        footnotes = footnotes,
                         marks = marks,
                         link = link,
                     )
@@ -94,7 +96,7 @@ class InlineMapper
 
     internal suspend fun mapInlineElement(
         element: Element,
-        binaries: Map<String, ByteArray>,
+        footnotes: Map<String, Footnote>,
         marks: Set<TextStyleUIModel>,
         link: String?,
     ): List<InlineNode> {
@@ -106,7 +108,7 @@ class InlineMapper
             "strong", "b" ->
                 mapInlineNodes(
                     element.childNodes(),
-                    binaries,
+                    footnotes,
                     marks + TextStyleUIModel.Bold,
                     link,
                 )
@@ -114,7 +116,7 @@ class InlineMapper
             "emphasis", "em", "i" ->
                 mapInlineNodes(
                     element.childNodes(),
-                    binaries,
+                    footnotes,
                     marks + TextStyleUIModel.Italic,
                     link,
                 )
@@ -122,7 +124,7 @@ class InlineMapper
             "u" ->
                 mapInlineNodes(
                     element.childNodes(),
-                    binaries,
+                    footnotes,
                     marks + TextStyleUIModel.Underline,
                     link,
                 )
@@ -130,7 +132,7 @@ class InlineMapper
             "sub" ->
                 mapInlineNodes(
                     element.childNodes(),
-                    binaries,
+                    footnotes,
                     marks + TextStyleUIModel.Sub,
                     link,
                 )
@@ -138,7 +140,7 @@ class InlineMapper
             "sup" ->
                 mapInlineNodes(
                     element.childNodes(),
-                    binaries,
+                    footnotes,
                     marks + TextStyleUIModel.Sup,
                     link,
                 )
@@ -146,7 +148,7 @@ class InlineMapper
             "strike", "s", "del" ->
                 mapInlineNodes(
                     element.childNodes(),
-                    binaries,
+                    footnotes,
                     marks + TextStyleUIModel.Strikethrough,
                     link,
                 )
@@ -154,7 +156,7 @@ class InlineMapper
             "code", "tt" ->
                 mapInlineNodes(
                     element.childNodes(),
-                    binaries,
+                    footnotes,
                     marks + TextStyleUIModel.Monospace,
                     link,
                 )
@@ -164,7 +166,7 @@ class InlineMapper
 
                 mapInlineNodes(
                     nodes = element.childNodes(),
-                    binaries = binaries,
+                    footnotes = footnotes,
                     marks = marks,
                     link = href ?: link,
                 )
@@ -179,7 +181,7 @@ class InlineMapper
                 // Their children are still preserved.
                 mapInlineNodes(
                     nodes = element.childNodes(),
-                    binaries = binaries,
+                    footnotes = footnotes,
                     marks = marks,
                     link = link,
                 )
@@ -191,12 +193,14 @@ class InlineMapper
         node: TextNode,
         marks: Set<TextStyleUIModel>,
         link: String?,
+        footnote: Footnote? = null,
     ): InlineNode.Text {
 
         return InlineNode.Text(
             text = node.text(),
             marks = marks,
             link = link,
+            footnote = footnote,
         )
     }
 
@@ -226,7 +230,8 @@ class InlineMapper
                 previous is InlineNode.Text &&
                 node is InlineNode.Text &&
                 previous.marks == node.marks &&
-                previous.link == node.link
+                previous.link == node.link &&
+                previous.footnote == node.footnote
             ) {
                 result[result.lastIndex] = previous.copy(
                     text = previous.text + node.text

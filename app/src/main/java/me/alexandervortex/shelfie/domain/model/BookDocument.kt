@@ -3,7 +3,6 @@ package me.alexandervortex.shelfie.domain.model
 
 data class BookDocument(
     val children: List<BookNode>,
-    val footnotes: Map<String, Footnote> = emptyMap(),
 )
 
 data class Footnote(val text: String)
@@ -74,6 +73,7 @@ sealed interface InlineNode {
         val text: String,
         val marks: Set<TextStyleUIModel> = emptySet(),
         val link: String? = null,
+        val footnote: Footnote? = null,
     ) : InlineNode
 
     data object LineBreak : InlineNode
