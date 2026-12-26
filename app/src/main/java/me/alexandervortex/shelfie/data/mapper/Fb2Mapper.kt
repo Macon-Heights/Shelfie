@@ -1,16 +1,15 @@
-package me.alexandervortex.shelfie.data.parser
+package me.alexandervortex.shelfie.data.mapper
 
-import me.alexandervortex.shelfie.data.parser.ext.getBinaries
-import me.alexandervortex.shelfie.data.parser.ext.getBody
-import me.alexandervortex.shelfie.data.parser.ext.getTitleInfo
-import me.alexandervortex.shelfie.data.mapper.ElementMapper
-import me.alexandervortex.shelfie.data.mapper.PreviewBookMapper
+import me.alexandervortex.shelfie.data.mapper.ext.getBinaries
+import me.alexandervortex.shelfie.data.mapper.ext.getBody
+import me.alexandervortex.shelfie.data.mapper.ext.getTitleInfo
 import me.alexandervortex.shelfie.domain.model.ByteImageModel
 import me.alexandervortex.shelfie.domain.model.ParsedBookModel
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Document
 import org.jsoup.nodes.Element
 import org.jsoup.parser.Parser
+import java.io.File
 import java.io.InputStream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -18,13 +17,17 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
-class Fb2Parser
+class Fb2Mapper
 @Inject constructor(
     private val previewBookMapper: PreviewBookMapper,
     private val elementMapper: ElementMapper,
 ) {
 
-    suspend fun parse(
+    suspend fun map(file: File): ParsedBookModel = withContext(Dispatchers.IO) {
+        file.inputStream().use { map(it) }
+    }
+
+    suspend fun map(
         inputStream: InputStream
     ): ParsedBookModel = coroutineScope {
         val doc: Document = withContext(Dispatchers.IO) {

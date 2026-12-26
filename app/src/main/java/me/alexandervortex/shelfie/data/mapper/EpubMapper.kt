@@ -1,8 +1,7 @@
-package me.alexandervortex.shelfie.data.parser
+package me.alexandervortex.shelfie.data.mapper
 
+import me.alexandervortex.shelfie.data.local.file.ZipHelper
 import me.alexandervortex.shelfie.domain.model.ext.toSpineSection
-import me.alexandervortex.shelfie.data.mapper.ElementMapper
-import me.alexandervortex.shelfie.data.mapper.EpubMetadataMapper
 import me.alexandervortex.shelfie.domain.model.BookDocument
 import me.alexandervortex.shelfie.domain.model.ByteImageModel
 import me.alexandervortex.shelfie.domain.model.ParsedBookModel
@@ -13,6 +12,8 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 import org.jsoup.Jsoup
 import org.jsoup.parser.Parser
+import java.io.File
+import java.io.InputStream
 import java.util.zip.ZipFile
 import javax.inject.Inject
 
@@ -21,13 +22,20 @@ private data class SpineItem(
     val path: String,
 )
 
-class EpubParser
+class EpubMapper
 @Inject constructor(
     private val elementMapper: ElementMapper,
     private val metadataMapper: EpubMetadataMapper,
+    private val zipHelper: ZipHelper,
 ) {
 
-    suspend fun parse(
+    suspend fun map(stream: InputStream): ParsedBookModel =
+        zipHelper.useZipFile(stream) { map(it) }
+
+    suspend fun map(file: File): ParsedBookModel =
+        zipHelper.useZipFile(file) { map(it) }
+
+    private suspend fun map(
         zip: ZipFile
     ): ParsedBookModel = coroutineScope {
         val opfPath = withContext(Dispatchers.IO) { getOpfPath(zip) } ?: throw Exception("OPF not found")
