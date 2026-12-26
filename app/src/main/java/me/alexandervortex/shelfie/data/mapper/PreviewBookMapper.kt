@@ -19,7 +19,10 @@ class PreviewBookMapper
             author = titleInfo?.selectFirst("author")?.let {
                 val first = it.selectFirst("first-name")?.text()?.trim()
                 val last = it.selectFirst("last-name")?.text()?.trim()
-                "$first $last".trim()
+                listOfNotNull(first, last)
+                    .filter { it.isNotBlank() }
+                    .joinToString(" ")
+                    .takeIf { it.isNotBlank() }
             },
             annotation = titleInfo?.selectFirst("annotation")?.text()?.trim(),
             genre = titleInfo?.selectFirst("genre")?.text()?.trim(),

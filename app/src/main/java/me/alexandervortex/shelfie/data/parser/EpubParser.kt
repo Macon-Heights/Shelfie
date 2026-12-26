@@ -2,10 +2,10 @@ package me.alexandervortex.shelfie.data.parser
 
 import me.alexandervortex.shelfie.domain.model.ext.toSpineSection
 import me.alexandervortex.shelfie.data.mapper.ElementMapper
+import me.alexandervortex.shelfie.data.mapper.EpubMetadataMapper
 import me.alexandervortex.shelfie.domain.model.BookDocument
 import me.alexandervortex.shelfie.domain.model.ByteImageModel
 import me.alexandervortex.shelfie.domain.model.ParsedBookModel
-import me.alexandervortex.shelfie.domain.model.PreviewBookModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -24,6 +24,7 @@ private data class SpineItem(
 class EpubParser
 @Inject constructor(
     private val elementMapper: ElementMapper,
+    private val metadataMapper: EpubMetadataMapper,
 ) {
 
     suspend fun parse(
@@ -37,10 +38,6 @@ class EpubParser
         }
 
         val metadata = opfDoc.selectFirst("metadata")
-        val title = metadata?.selectFirst("dc|title")?.text()
-            ?: metadata?.selectFirst("title")?.text()
-        val author = metadata?.selectFirst("dc|creator")?.text()
-            ?: metadata?.selectFirst("creator")?.text()
 
         val manifest = opfDoc.select("manifest > item")
             .associate { it.attr("id") to it.attr("href") }
@@ -115,14 +112,9 @@ class EpubParser
         }.awaitAll().filterNotNull()
 
         ParsedBookModel(
-            titleInfo = PreviewBookModel(
-                title = title,
-                author = author,
+            titleInfo = metadataMapper.map(
+                metadata = metadata,
                 coverImage = coverImage,
-                date = metadata?.selectFirst("dc|date")?.text(),
-                annotation = metadata?.selectFirst("dc|description")?.text(),
-                genre = metadata?.selectFirst("dc|subject")?.text(),
-                lang = metadata?.selectFirst("dc|language")?.text(),
                 gallery = binaries.values.distinct().map(::ByteImageModel),
             ),
             document = BookDocument(
