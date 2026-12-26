@@ -45,7 +45,6 @@ import me.alexandervortex.shelfie.feature.viewer.preview.ViewerPreviewData.getBo
 import me.alexandervortex.shelfie.feature.viewer.preview.ViewerPreviewData.playingState
 import me.alexandervortex.shelfie.feature.viewer.mvi.ViewerState
 import me.alexandervortex.shelfie.core.ui.preview.CombinedPreviews
-import me.alexandervortex.shelfie.core.ui.theme.IC_PLAYER_NEXT
 import me.alexandervortex.shelfie.core.ui.theme.IC_PLAYER_PAUSE
 import me.alexandervortex.shelfie.core.ui.theme.IC_PLAYER_PLAY
 import me.alexandervortex.shelfie.core.ui.theme.IC_PLAYER_SECTIONS
@@ -66,7 +65,6 @@ fun PlayerUI(
     timerAction: () -> Unit,
     speedAction: () -> Unit,
     sectionsAction: () -> Unit,
-    nextAction: () -> Unit,
 ) {
 
     Column(Modifier.fillMaxSize()) {
@@ -84,33 +82,11 @@ fun PlayerUI(
                     .padding(horizontal = 12.dp)
                     .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.Bottom,
-                    horizontalArrangement = Arrangement.End
-                ) {
-                    state.title?.let {
-                        Text(
-                            textAlign = TextAlign.Center,
-                            text = state.title,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .weight(1f)
-                                .padding(end = 16.dp)
-                        )
-                    }
-                    ButtonUI(
-                        modifier = Modifier.clickable { settingsAction.invoke() },
-                        modifierAfter = Modifier,
-                        containerColor = getColors().surfaceVariant,
-                        contentColor = getColors().onSurfaceVariant,
-                        content = { color ->
-                            Icon(
-                                imageVector = IC_SETTINGS,
-                                contentDescription = null,
-                                tint = color
-                            )
-                        }
+                state.title?.let { title ->
+                    Text(
+                        textAlign = TextAlign.Center,
+                        text = title,
+                        modifier = Modifier.fillMaxWidth()
                     )
                 }
             }
@@ -152,7 +128,7 @@ fun PlayerUI(
                         }
                     )
                     ButtonWithLabel(IC_PLAYER_SPEED, state.speed.text) { speedAction.invoke() }
-                    ButtonWithLabel(IC_PLAYER_NEXT) { nextAction.invoke() }
+                    ButtonWithLabel(IC_SETTINGS, contentDescription = stringResource(R.string.settings_title)) { settingsAction.invoke() }
                 }
                 ProgressUI(index, elements)
                 Spacer(Modifier.size(8.dp))
