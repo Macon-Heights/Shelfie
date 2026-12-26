@@ -32,6 +32,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -135,16 +136,29 @@ fun ViewerContent(
             sectionsAction = { onIntent(ViewerIntent.Sections) },
             nextAction = { onIntent(ViewerIntent.Next) }
         )
-        if (BuildConfig.DEBUG && book?.id?.isNotBlank() == true) {
-            Column(
-                modifier = Modifier
-                    .align(Alignment.TopStart)
+        val color = getColors().primary
+
+        Column(
+            modifier = Modifier
+                .align(Alignment.TopStart)
+                .fillMaxWidth()
+                .fillMaxHeight(READING_LINE_FRACTION),
+            verticalArrangement = Arrangement.Bottom,
+        ) {
+            Spacer(
+                Modifier
                     .fillMaxWidth()
-                    .fillMaxHeight(READING_LINE_FRACTION),
-                verticalArrangement = Arrangement.Bottom,
-            ) {
-                Spacer(Modifier.fillMaxWidth().height(1.dp).background(getColors().onBackground))
-            }
+                    .height(1.dp)
+                    .background(
+                        Brush.horizontalGradient(
+                            colors = listOf(
+                                color.copy(alpha = 0f),
+                                color.copy(alpha = 1f),
+                                color.copy(alpha = 0f),
+                            )
+                        )
+                    )
+            )
         }
     }
 
