@@ -5,6 +5,7 @@ import me.alexandervortex.shelfie.data.parser.ext.getBody
 import me.alexandervortex.shelfie.data.parser.ext.getTitleInfo
 import me.alexandervortex.shelfie.data.mapper.ElementMapper
 import me.alexandervortex.shelfie.data.mapper.FootnoteMapper
+import me.alexandervortex.shelfie.data.mapper.MappingResources
 import me.alexandervortex.shelfie.data.mapper.PreviewBookMapper
 import me.alexandervortex.shelfie.domain.model.ByteImageModel
 import me.alexandervortex.shelfie.domain.model.ParsedBookModel
@@ -47,7 +48,10 @@ class Fb2Parser
         val body = requireNotNull(doc.getBody()) { "FB2 body not found" }
         val titleInfo = doc.getTitleInfo()
         val binaries = doc.getBinaries()
-        val footnotes = footnoteMapper.mapFb2(doc)
+        val resources = MappingResources(
+            binaries = binaries,
+            footnotes = footnoteMapper.mapFb2(doc),
+        )
 
         val coverImage = getCoverImage(titleInfo, binaries)
 
@@ -61,8 +65,7 @@ class Fb2Parser
 
         val document = elementMapper.map(
             root = body,
-            binaries = binaries,
-            footnotes = footnotes,
+            resources = resources,
         )
 
         ParsedBookModel(

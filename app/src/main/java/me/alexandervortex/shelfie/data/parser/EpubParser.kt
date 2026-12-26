@@ -3,6 +3,9 @@ package me.alexandervortex.shelfie.data.parser
 import me.alexandervortex.shelfie.domain.model.ext.toSpineSection
 import me.alexandervortex.shelfie.data.mapper.ElementMapper
 import me.alexandervortex.shelfie.data.mapper.EpubMetadataMapper
+import me.alexandervortex.shelfie.data.mapper.FootnoteMapper
+import me.alexandervortex.shelfie.data.mapper.MappingResources
+import me.alexandervortex.shelfie.data.parser.ext.EPUB_SCHEME
 import me.alexandervortex.shelfie.domain.model.BookDocument
 import me.alexandervortex.shelfie.domain.model.ByteImageModel
 import me.alexandervortex.shelfie.domain.model.ParsedBookModel
@@ -12,7 +15,9 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 import org.jsoup.Jsoup
+import org.jsoup.nodes.Element
 import org.jsoup.parser.Parser
+import java.net.URI
 import java.util.zip.ZipFile
 import javax.inject.Inject
 
@@ -25,6 +30,7 @@ class EpubParser
 @Inject constructor(
     private val elementMapper: ElementMapper,
     private val metadataMapper: EpubMetadataMapper,
+    private val footnoteMapper: FootnoteMapper,
 ) {
 
     suspend fun parse(
@@ -46,7 +52,7 @@ class EpubParser
             .mapNotNull { item ->
                 val id = item.attr("idref")
                 val path = manifest[id] ?: return@mapNotNull null
-                SpineItem(id = id, path = path)
+                SpineItem(id = id, path = resolvePath(opfPath, path))
             }
 
         val binaries = manifest.values
@@ -82,32 +88,26 @@ class EpubParser
         val coverImage =
             ByteImageModel(coverPath?.let { binaries[it] ?: binaries[it.substringAfterLast("/")] })
 
+        val bodies = spine.map { it.path }.distinct().map { path ->
+            async(Dispatchers.IO) {
+                readBody(zip, path)?.let { path to it }
+            }
+        }.awaitAll().filterNotNull().toMap()
+
+        val resources = MappingResources(
+            binaries = binaries,
+            footnotes = withContext(Dispatchers.IO) {
+                footnoteMapper.mapEpub(bodies) { path -> readBody(zip, path) }
+            },
+        )
+
         val chapters = spine.map { item ->
             async {
-                val fullPath = resolvePath(base = opfPath, relative = item.path)
-                val entry = withContext(Dispatchers.IO) { zip.getEntry(fullPath) } ?: return@async null
-                val doc = withContext(Dispatchers.IO) {
-                    zip.getInputStream(entry).use {
-                        Jsoup.parse(
-                            it,
-                            "UTF-8",
-                            "",
-                            Parser.xmlParser()
-                        )
-                    }
-                }
-
-                val body = doc.selectFirst("body")
-                    ?: return@async null
-
-                val document = elementMapper.map(
+                val body = bodies[item.path] ?: return@async null
+                elementMapper.map(
                     root = body,
-                    binaries = binaries,
-                )
-
-                document.toSpineSection(
-                    id = item.id
-                )
+                    resources = resources,
+                ).toSpineSection(id = item.id)
             }
         }.awaitAll().filterNotNull()
 
@@ -121,6 +121,14 @@ class EpubParser
                 children = chapters
             ),
         )
+    }
+
+    private fun readBody(zip: ZipFile, path: String): Element? {
+        val entry = zip.getEntry(path) ?: return null
+        val baseUri = URI(EPUB_SCHEME, null, "/$path", null).toString()
+        return zip.getInputStream(entry).use {
+            Jsoup.parse(it, "UTF-8", baseUri, Parser.xmlParser()).selectFirst("body")
+        }
     }
 
     private fun getOpfPath(zip: ZipFile): String? {

@@ -6,7 +6,6 @@ import kotlinx.coroutines.yield
 import me.alexandervortex.shelfie.domain.model.BookDocument
 import me.alexandervortex.shelfie.domain.model.BookNode
 import me.alexandervortex.shelfie.domain.model.ByteImageModel
-import me.alexandervortex.shelfie.domain.model.Footnote
 import me.alexandervortex.shelfie.domain.model.GroupKind
 import me.alexandervortex.shelfie.domain.model.InlineNode
 import org.jsoup.nodes.Element
@@ -21,8 +20,7 @@ class ElementMapper
 
     suspend fun map(
         root: Element?,
-        binaries: Map<String, ByteArray>,
-        footnotes: Map<String, Footnote> = emptyMap(),
+        resources: MappingResources,
     ): BookDocument = withContext(Dispatchers.Default) {
         if (root == null) {
             return@withContext BookDocument(emptyList())
@@ -31,18 +29,16 @@ class ElementMapper
         BookDocument(
             children = mapNodes(
                 nodes = root.childNodes(),
-                binaries = binaries,
+                resources = resources,
                 parentPath = "root",
-                footnotes = footnotes,
             )
         )
     }
 
     private suspend fun mapNodes(
         nodes: List<Node>,
-        binaries: Map<String, ByteArray>,
+        resources: MappingResources,
         parentPath: String,
-        footnotes: Map<String, Footnote>,
     ): List<BookNode> {
 
         val result = mutableListOf<BookNode>()
@@ -84,14 +80,13 @@ class ElementMapper
 
                         mapBlock(
                             element = node,
-                            binaries = binaries,
+                            resources = resources,
                             path = path,
-                            footnotes = footnotes,
                         )?.let(result::add)
                     } else {
                         pendingInline += inlineMapper.mapInlineElement(
                             element = node,
-                            footnotes = footnotes,
+                            resources = resources,
                             marks = emptySet(),
                             link = null,
                         )
@@ -107,9 +102,8 @@ class ElementMapper
 
     private suspend fun mapBlock(
         element: Element,
-        binaries: Map<String, ByteArray>,
+        resources: MappingResources,
         path: String,
-        footnotes: Map<String, Footnote>,
     ): BookNode? {
 
         val tag = element.tagName().lowercase()
@@ -123,14 +117,13 @@ class ElementMapper
             tag == "section" || tag == "article" -> {
                 mapSection(
                     element = element,
-                    binaries = binaries,
+                    resources = resources,
                     path = path,
-                    footnotes = footnotes,
                 )
             }
 
             isType("subtitle") -> {
-                inlineMapper.mapRichText(element, footnotes)?.let {
+                inlineMapper.mapRichText(element, resources)?.let {
                     BookNode.Heading(
                         id = id,
                         level = 2,
@@ -142,7 +135,7 @@ class ElementMapper
             // An EPUB title wrapper may contain several real headings.
             isType("title") && !tag.startsWith("h") &&
                     element.selectFirst("h1, h2, h3, h4, h5, h6") == null -> {
-                inlineMapper.mapTitle(element, footnotes)?.let {
+                inlineMapper.mapTitle(element, resources)?.let {
                     BookNode.Heading(
                         id = id,
                         level = 1,
@@ -152,7 +145,7 @@ class ElementMapper
             }
 
             tag.matches(Regex("h[1-6]")) -> {
-                inlineMapper.mapRichText(element, footnotes)?.let {
+                inlineMapper.mapRichText(element, resources)?.let {
                     BookNode.Heading(
                         id = id,
                         level = tag.substring(1).toInt(),
@@ -162,7 +155,7 @@ class ElementMapper
             }
 
             tag == "p" || classes.any { it == "p" || it == "paragraph" } -> {
-                inlineMapper.mapRichText(element, footnotes)?.let {
+                inlineMapper.mapRichText(element, resources)?.let {
                     BookNode.Paragraph(
                         id = id,
                         content = it
@@ -171,7 +164,7 @@ class ElementMapper
             }
 
             tag == "image" || tag == "img" -> {
-                image(element, binaries)?.let {
+                image(element, resources.binaries)?.let {
                     BookNode.Image(
                         id = id,
                         image = it,
@@ -186,50 +179,45 @@ class ElementMapper
             tag == "blockquote" || tag == "cite" -> {
                 mapGroup(
                     element = element,
-                    binaries = binaries,
+                    resources = resources,
                     path = path,
                     kind = GroupKind.Quote,
-                    footnotes = footnotes,
                 )
             }
 
             tag == "poem" -> {
                 mapGroup(
                     element = element,
-                    binaries = binaries,
+                    resources = resources,
                     path = path,
                     kind = GroupKind.Poem,
-                    footnotes = footnotes,
                 )
             }
 
             tag == "stanza" -> {
                 mapGroup(
                     element = element,
-                    binaries = binaries,
+                    resources = resources,
                     path = path,
                     kind = GroupKind.Stanza,
-                    footnotes = footnotes,
                 )
             }
 
             tag == "epigraph" || "epigraph" in classes -> {
                 mapGroup(
                     element = element,
-                    binaries = binaries,
+                    resources = resources,
                     path = path,
                     kind = GroupKind.Epigraph,
-                    footnotes = footnotes,
                 )
             }
 
             else -> {
                 mapGroup(
                     element = element,
-                    binaries = binaries,
+                    resources = resources,
                     path = path,
                     kind = GroupKind.Other(tag),
-                    footnotes = footnotes,
                 )
             }
         }
@@ -237,9 +225,8 @@ class ElementMapper
 
     private suspend fun mapSection(
         element: Element,
-        binaries: Map<String, ByteArray>,
+        resources: MappingResources,
         path: String,
-        footnotes: Map<String, Footnote>,
     ): BookNode.Section {
 
         val titleElement = element.children()
@@ -252,15 +239,14 @@ class ElementMapper
             }
 
         val title = titleElement?.let {
-            inlineMapper.mapTitle(it, footnotes)
+            inlineMapper.mapTitle(it, resources)
         }
 
         val children = mapNodes(
             nodes = element.childNodes()
                 .filterNot { it === titleElement },
-            binaries = binaries,
+            resources = resources,
             parentPath = path,
-            footnotes = footnotes,
         )
 
         return BookNode.Section(
@@ -272,16 +258,14 @@ class ElementMapper
 
     private suspend fun mapGroup(
         element: Element,
-        binaries: Map<String, ByteArray>,
+        resources: MappingResources,
         path: String,
         kind: GroupKind,
-        footnotes: Map<String, Footnote>,
     ): BookNode? {
         val children = mapNodes(
             nodes = element.childNodes(),
-            binaries = binaries,
+            resources = resources,
             parentPath = path,
-            footnotes = footnotes,
         )
 
         return if (kind is GroupKind.Other && children.size < 2) {

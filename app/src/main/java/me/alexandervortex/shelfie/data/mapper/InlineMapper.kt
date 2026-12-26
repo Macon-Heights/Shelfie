@@ -1,6 +1,7 @@
 package me.alexandervortex.shelfie.data.mapper
 
 import kotlinx.coroutines.yield
+import me.alexandervortex.shelfie.data.parser.ext.linkHref
 import me.alexandervortex.shelfie.domain.model.Footnote
 import me.alexandervortex.shelfie.domain.model.InlineNode
 import me.alexandervortex.shelfie.domain.model.RichText
@@ -15,12 +16,12 @@ class InlineMapper
 
     internal suspend fun mapRichText(
         element: Element,
-        footnotes: Map<String, Footnote>,
+        resources: MappingResources,
     ): RichText? {
         return compactInline(
             mapInlineNodes(
                 nodes = element.childNodes(),
-                footnotes = footnotes,
+                resources = resources,
                 marks = emptySet(),
                 link = null,
             )
@@ -29,14 +30,14 @@ class InlineMapper
 
     internal suspend fun mapTitle(
         element: Element,
-        footnotes: Map<String, Footnote>,
+        resources: MappingResources,
     ): RichText? {
 
         val paragraphs = element.children()
             .filter { it.tagName().equals("p", ignoreCase = true) }
 
         if (paragraphs.isEmpty()) {
-            return mapRichText(element, footnotes)
+            return mapRichText(element, resources)
         }
 
         val result = mutableListOf<InlineNode>()
@@ -45,7 +46,7 @@ class InlineMapper
 
             result += mapInlineNodes(
                 nodes = paragraph.childNodes(),
-                footnotes = footnotes,
+                resources = resources,
                 marks = emptySet(),
                 link = null,
             )
@@ -60,7 +61,7 @@ class InlineMapper
 
     private suspend fun mapInlineNodes(
         nodes: List<Node>,
-        footnotes: Map<String, Footnote>,
+        resources: MappingResources,
         marks: Set<TextStyleUIModel>,
         link: String?,
     ): List<InlineNode> {
@@ -76,14 +77,14 @@ class InlineMapper
                         node = node,
                         marks = marks,
                         link = link,
-                        footnote = link?.let { footnotes[it] },
+                        footnote = link?.let { resources.footnotes[it] },
                     )
                 }
 
                 is Element -> {
                     result += mapInlineElement(
                         element = node,
-                        footnotes = footnotes,
+                        resources = resources,
                         marks = marks,
                         link = link,
                     )
@@ -96,7 +97,7 @@ class InlineMapper
 
     internal suspend fun mapInlineElement(
         element: Element,
-        footnotes: Map<String, Footnote>,
+        resources: MappingResources,
         marks: Set<TextStyleUIModel>,
         link: String?,
     ): List<InlineNode> {
@@ -108,7 +109,7 @@ class InlineMapper
             "strong", "b" ->
                 mapInlineNodes(
                     element.childNodes(),
-                    footnotes,
+                    resources,
                     marks + TextStyleUIModel.Bold,
                     link,
                 )
@@ -116,7 +117,7 @@ class InlineMapper
             "emphasis", "em", "i" ->
                 mapInlineNodes(
                     element.childNodes(),
-                    footnotes,
+                    resources,
                     marks + TextStyleUIModel.Italic,
                     link,
                 )
@@ -124,7 +125,7 @@ class InlineMapper
             "u" ->
                 mapInlineNodes(
                     element.childNodes(),
-                    footnotes,
+                    resources,
                     marks + TextStyleUIModel.Underline,
                     link,
                 )
@@ -132,7 +133,7 @@ class InlineMapper
             "sub" ->
                 mapInlineNodes(
                     element.childNodes(),
-                    footnotes,
+                    resources,
                     marks + TextStyleUIModel.Sub,
                     link,
                 )
@@ -140,7 +141,7 @@ class InlineMapper
             "sup" ->
                 mapInlineNodes(
                     element.childNodes(),
-                    footnotes,
+                    resources,
                     marks + TextStyleUIModel.Sup,
                     link,
                 )
@@ -148,7 +149,7 @@ class InlineMapper
             "strike", "s", "del" ->
                 mapInlineNodes(
                     element.childNodes(),
-                    footnotes,
+                    resources,
                     marks + TextStyleUIModel.Strikethrough,
                     link,
                 )
@@ -156,17 +157,17 @@ class InlineMapper
             "code", "tt" ->
                 mapInlineNodes(
                     element.childNodes(),
-                    footnotes,
+                    resources,
                     marks + TextStyleUIModel.Monospace,
                     link,
                 )
 
             "a" -> {
-                val href = href(element)
+                val href = element.linkHref()
 
                 mapInlineNodes(
                     nodes = element.childNodes(),
-                    footnotes = footnotes,
+                    resources = resources,
                     marks = marks,
                     link = href ?: link,
                 )
@@ -181,7 +182,7 @@ class InlineMapper
                 // Their children are still preserved.
                 mapInlineNodes(
                     nodes = element.childNodes(),
-                    footnotes = footnotes,
+                    resources = resources,
                     marks = marks,
                     link = link,
                 )
@@ -202,17 +203,6 @@ class InlineMapper
             link = link,
             footnote = footnote,
         )
-    }
-
-    private fun href(
-        element: Element,
-    ): String? {
-
-        return element.attr("href")
-            .ifBlank { element.attr("xlink:href") }
-            .ifBlank { element.attr("l:href") }
-            .trim()
-            .takeIf { it.isNotEmpty() }
     }
 
     internal fun compactInline(
