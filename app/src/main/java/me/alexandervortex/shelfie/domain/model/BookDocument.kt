@@ -3,7 +3,10 @@ package me.alexandervortex.shelfie.domain.model
 
 data class BookDocument(
     val children: List<BookNode>,
+    val footnotes: Map<String, Footnote> = emptyMap(),
 )
+
+data class Footnote(val text: String)
 
 sealed interface BookNode {
 
