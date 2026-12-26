@@ -16,8 +16,8 @@ android {
         applicationId = "me.alexandervortex.shelfie"
         minSdk = 26
         targetSdk = 35
-        versionCode = 4
-        versionName = "1.26.11"
+        versionCode = 5
+        versionName = "1.26.12"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
