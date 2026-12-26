@@ -1,11 +1,8 @@
-package me.alexandervortex.shelfie.data.parser
+package me.alexandervortex.shelfie.data.mapper
 
 import me.alexandervortex.shelfie.domain.model.ext.toSpineSection
-import me.alexandervortex.shelfie.data.mapper.ElementMapper
-import me.alexandervortex.shelfie.data.mapper.EpubMetadataMapper
-import me.alexandervortex.shelfie.data.mapper.FootnoteMapper
-import me.alexandervortex.shelfie.data.mapper.MappingResources
-import me.alexandervortex.shelfie.data.parser.ext.EPUB_SCHEME
+import me.alexandervortex.shelfie.data.mapper.ext.EPUB_SCHEME
+import me.alexandervortex.shelfie.data.local.file.ZipHelper
 import me.alexandervortex.shelfie.domain.model.BookDocument
 import me.alexandervortex.shelfie.domain.model.ByteImageModel
 import me.alexandervortex.shelfie.domain.model.ParsedBookModel
@@ -18,6 +15,8 @@ import org.jsoup.Jsoup
 import org.jsoup.nodes.Element
 import org.jsoup.parser.Parser
 import java.net.URI
+import java.io.File
+import java.io.InputStream
 import java.util.zip.ZipFile
 import javax.inject.Inject
 
@@ -26,14 +25,21 @@ private data class SpineItem(
     val path: String,
 )
 
-class EpubParser
+class EpubMapper
 @Inject constructor(
     private val elementMapper: ElementMapper,
     private val metadataMapper: EpubMetadataMapper,
-    private val footnoteMapper: FootnoteMapper,
+    private val zipHelper: ZipHelper,
+    private val footnoteMapper: EpubFootnoteMapper,
 ) {
 
-    suspend fun parse(
+    suspend fun map(stream: InputStream): ParsedBookModel =
+        zipHelper.useZipFile(stream) { map(it) }
+
+    suspend fun map(file: File): ParsedBookModel =
+        zipHelper.useZipFile(file) { map(it) }
+
+    private suspend fun map(
         zip: ZipFile
     ): ParsedBookModel = coroutineScope {
         val opfPath = withContext(Dispatchers.IO) { getOpfPath(zip) } ?: throw Exception("OPF not found")
@@ -97,7 +103,7 @@ class EpubParser
         val resources = MappingResources(
             binaries = binaries,
             footnotes = withContext(Dispatchers.IO) {
-                footnoteMapper.mapEpub(bodies) { path -> readBody(zip, path) }
+                footnoteMapper.map(bodies) { path -> readBody(zip, path) }
             },
         )
 

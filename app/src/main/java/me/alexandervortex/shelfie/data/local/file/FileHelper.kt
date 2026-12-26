@@ -1,10 +1,13 @@
 package me.alexandervortex.shelfie.data.local.file
 
 import android.content.Context
+import android.net.Uri
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import me.alexandervortex.shelfie.data.local.ext.safeGetFileExtension
 import java.io.File
+import java.io.IOException
 import java.io.InputStream
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -16,6 +19,20 @@ class FileHelper
 ) {
     private val booksDir: File
         get() = File(context.filesDir, "books").apply { if (!exists()) mkdirs() }
+
+    suspend fun getExtension(uri: Uri): String? = withContext(Dispatchers.IO) {
+        uri.safeGetFileExtension(context)
+    }
+
+    suspend fun <T> withUriContent(
+        uri: Uri,
+        contentAction: suspend (InputStream) -> T,
+    ): T = withContext(Dispatchers.IO) {
+        val stream = context.contentResolver.openInputStream(uri)
+            ?: throw IOException("Unable to open book file")
+
+        stream.use { contentAction(it) }
+    }
 
     suspend fun getFile(path: String): File? = withContext(Dispatchers.IO) {
         val file = File(path)

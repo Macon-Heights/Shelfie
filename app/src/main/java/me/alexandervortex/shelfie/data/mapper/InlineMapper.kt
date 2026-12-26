@@ -1,7 +1,7 @@
 package me.alexandervortex.shelfie.data.mapper
 
 import kotlinx.coroutines.yield
-import me.alexandervortex.shelfie.data.parser.ext.linkHref
+import me.alexandervortex.shelfie.data.mapper.ext.linkHref
 import me.alexandervortex.shelfie.domain.model.Footnote
 import me.alexandervortex.shelfie.domain.model.InlineNode
 import me.alexandervortex.shelfie.domain.model.RichText
