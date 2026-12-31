@@ -21,6 +21,16 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    flavorDimensions += "distribution"
+    productFlavors {
+        create("github") {
+            dimension = "distribution"
+        }
+        create("playStore") {
+            dimension = "distribution"
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
@@ -83,7 +93,6 @@ dependencies {
 
     // Parsers
     implementation(libs.jsoup)
-    implementation(libs.serialization.json)
     implementation(libs.storage)
 
     // Test
@@ -93,5 +102,6 @@ dependencies {
     testImplementation(libs.kotest.framework)
     testImplementation(libs.mockk)
 
-    implementation(project(":updater"))
+    implementation(project(":updater-api"))
+    add("githubImplementation", project(":updater"))
 }
